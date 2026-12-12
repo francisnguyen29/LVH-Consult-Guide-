@@ -13,8 +13,8 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
 - Footnotes can sit between the contacts table and the first H2 (HITH `*Some patients…`).
 - Drug Approvals ends with an H2 "Resources". It is lifted out to the About page and is not
   rendered as a Drug Approvals section.
-- Mobiles appear in several forms: `SD 2875 / 0400000001`, `0400000002 or Switch > …`,
-  `Massive Transfusion Protocol: 0400000003`, and `Community AT: 0400000006`.
+- The 04 numbers in the guide are hospital-issued phones, not personal mobiles (confirmed by
+  Francis after the first build), so they are kept. Only names are redacted.
 - Tappable 8-numbers today: 86636, 86635, 86637, 83170 and 89041 (incl. `SD 89041`).
 
 ## Steps
@@ -23,8 +23,7 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
    - `convert.py`: walks `document.element.body` in order (paragraphs + tables), driven
      by heading styles (`Heading 1`, `Heading 2`, `Title`). States: preamble → how-to-refer →
      index → specialty. Cell text is split per paragraph and per soft line break.
-   - `redact.py`: mobile removal with neighbouring separator (`/`, `or`), "via Switch"
-     fallback, name→role map from `redactions.yml`.
+   - `redact.py`: name→role map (real names from the `REDACTIONS_YML` secret).
    - `phones.py`: the tel rule (`EXT_PREFIX = "873"`). Lines are stored as plain text, and the
      site applies the same rule at render time, so `guide.json` stays verbatim.
      Python owns the rule for the tests. The JS copy is checked against shared fixtures
@@ -32,7 +31,7 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
    - `guards.py`: every check in §7.3. Exits non-zero with a one-line reason.
    - Unknown content is never dropped: an unknown H2 becomes `kind: "other"`, and a stray
      paragraph before any H2 goes to `notes`. An unknown contacts row goes to `contacts.extra`.
-   - Tests (pytest) build a synthetic .docx in-test: fake names, fake 04 numbers, an odd H2,
+   - Tests (pytest) build a synthetic .docx in-test: fake names, fake 04 numbers (kept as written), an odd H2,
      a footnote and a Drug-Approvals-shaped section.
 2. **Real-file dry run**: run the converter against the real .docx in a scratch dir and
    review `guide.json` for leaks and misparses. Neither file is committed.

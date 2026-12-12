@@ -59,16 +59,16 @@ Preview the site:
 
 - Text is reproduced verbatim. The converter only splits lines, strips markdown escapes and
   redacts. Unknown headings become extra sections; nothing is dropped.
-- Redaction (converter, before writing): Australian mobiles are removed with their
-  separator (`SD 2875 / 04…` → `SD 2875`); a line left with no number becomes
-  `…: via Switch`; names in the `REDACTIONS_YML` secret (plus `redactions.yml`) become roles. Real names are never committed: the repo is public.
+- Redaction (converter, before writing): names in the `REDACTIONS_YML` secret (plus
+  `redactions.yml`) become roles. Real names are never committed: the repo is public.
+  Phone numbers, including the 04 numbers (hospital-issued phones), are kept as written.
 - Tappable numbers: a 5-digit number starting with 8 dials `(02) 873` + extension
   (`EXT_PREFIX` in `converter/phones.py` and `site/config.js`). Pagers (4xxxx/5xxxx),
   4-digit speed dials and 2222 stay plain text.
 - Guards (`converter/guards.py`): ≥ 30 specialties; no more than 3 disappear without a manual run;
   none disappears while still in the Specialty index; every specialty has in-hours and after-hours
   contacts; the five standard sections are present and non-empty (except Drug Approvals); How to refer
-  has its four sections and five ISBAR rows; a leak check covers mobiles and listed names across
+  has its four sections and five ISBAR rows; a leak check covers listed names across
   `guide.json` and the built site; and the size stays within ±40% of the last sync.
 
 ## First-time setup (Francis)

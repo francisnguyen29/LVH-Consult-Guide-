@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from convert import STANDARD_KINDS  # noqa: E402
-from redact import LEAK_PATTERNS, load_names  # noqa: E402
+from redact import load_names  # noqa: E402
 
 MIN_SPECIALTIES = 30
 MAX_DROP = 3
@@ -32,11 +32,6 @@ def _norm(name):
 
 def leak_reasons(text, names, where):
     out = []
-    for pat in LEAK_PATTERNS:
-        m = pat.search(text)
-        if m:
-            out.append(f"Leak check: mobile-like number in {where} (…{text[max(0, m.start()-20):m.end()+5]!r}…)")
-            break
     low = text.lower()
     for name, _ in names:
         if name.lower() in low:

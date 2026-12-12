@@ -8,8 +8,6 @@
 # The converter combines this file with that secret. The weekly sync refuses to
 # publish if any listed name is still present after conversion.
 #
-# Mobile numbers (04...) are removed automatically and do not need listing.
-#
 # Format:
 #   names:
 #     - name: Firstname Lastname

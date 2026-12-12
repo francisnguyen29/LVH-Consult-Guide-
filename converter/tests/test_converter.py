@@ -19,20 +19,16 @@ def by_id(data, sid):
 
 # ---------- redaction ----------------------------------------------------
 
-@pytest.mark.parametrize("raw,expected", [
-    ("Trauma (0700-1530): SD 2875 / 0400000001", "Trauma (0700-1530): SD 2875"),
-    ("Ward Consults: SD 2100 / 0400 000 005", "Ward Consults: SD 2100"),
-    ("0400000002 or Switch > On-call AT", "Switch > On-call AT"),
-    ("Massive Transfusion Protocol: 0400000003", "Massive Transfusion Protocol: via Switch"),
-    ("Community AT: +61 407 662 141", "Community AT: via Switch"),
-    ("0412345678", "via Switch"),
-    ("SD 2617/ 0400000004", "SD 2617"),
-    ("Ward Consults: 49459", "Ward Consults: 49459"),
-    ("Stroke Call*: 2222", "Stroke Call*: 2222"),
-    ("Birthing: 86636 / 86635", "Birthing: 86636 / 86635"),
+@pytest.mark.parametrize("raw", [
+    "Trauma (0700-1530): SD 2875 / 0400000001",
+    "0400000002 or Switch > On-call AT",
+    "Massive Transfusion Protocol: 0400000003",
+    "Community AT: +61 400 000 006",
+    "Birthing: 86636 / 86635",
 ])
-def test_mobile_redaction(raw, expected):
-    assert Redactor([])(raw) == expected
+def test_phone_numbers_are_kept(raw):
+    # 04 numbers in the guide are hospital phones: never removed.
+    assert Redactor([])(raw) == raw
 
 
 def test_name_redaction():
@@ -81,9 +77,9 @@ def test_structure(guide_docx, redactor):
     assert t["group"] == "medical"
     assert t["contacts"]["inHours"]["label"] == "In hours (0830-1700)"
     assert t["contacts"]["inHours"]["lines"] == [
-        "Ward Consults: SD 2875", "ED Consults: 49999",
-        "Liverpool Consults: via Switch", "Birthing: 86636 / 86635"]
-    assert t["contacts"]["afterHours"]["lines"] == ["Switch > On-call Test Registrar"]
+        "Ward Consults: SD 2875 / 0412 345 678", "ED Consults: 49999",
+        "Liverpool Consults: 0498765432", "Birthing: 86636 / 86635"]
+    assert t["contacts"]["afterHours"]["lines"] == ["0411111111 or Switch > On-call Test Registrar"]
     assert [s["kind"] for s in t["sections"]] == ["define", "history", "exam", "results", "urgent"]
     assert t["notes"] == ["*Note: Head and Neck is also known as Testing"]
     results = t["sections"][3]
@@ -96,7 +92,7 @@ def test_structure(guide_docx, redactor):
 def test_soft_breaks_split_into_lines(guide_docx, redactor):
     data = convert(guide_docx, None, redactor)
     lines = by_id(data, "fake-surgery")["contacts"]["inHours"]["lines"]
-    assert lines == ["All requests: SD 2171", "Trauma: via Switch"]
+    assert lines == ["All requests: SD 2171", "Trauma: +61 412 000 111"]
 
 
 def test_unknown_content_is_kept(guide_docx, redactor):
@@ -116,10 +112,11 @@ def test_drug_approvals_and_resources(guide_docx, redactor):
     assert data["resources"] == ["1. “Consults & Referrals” — Somewhere JMO Central"]
 
 
-def test_no_leaks_in_output(guide_docx, redactor):
+def test_no_name_leaks_in_output(guide_docx, redactor):
     text = json.dumps(convert(guide_docx, None, redactor), ensure_ascii=False)
-    for bad in ["0412", "0498765432", "0411111111", "+61", "Fakename", "Notreal"]:
+    for bad in ["Fakename", "Notreal"]:
         assert bad not in text
+    assert "0412 345 678" in text  # hospital phones are kept
 
 
 # ---------- guards -------------------------------------------------------
@@ -171,13 +168,11 @@ def test_guard_how_to_refer(guide_docx, redactor):
 
 def test_guard_leak_check(guide_docx, redactor, tmp_path):
     data = convert(guide_docx, None, redactor)
-    data["specialties"][0]["notes"].append("call 0412 345 678")
-    assert any("mobile-like" in r for r in check(data, names=FAKE_NAMES))
-    data["specialties"][0]["notes"][-1] = "ask Alex Fakename"
+    data["specialties"][0]["notes"].append("ask Alex Fakename")
     assert any("Alex Fakename" in r for r in check(data, names=FAKE_NAMES))
     site = tmp_path / "site"
     site.mkdir()
-    (site / "index.html").write_text("<p>+61 4</p>")
+    (site / "index.html").write_text("<p>Sam Notreal</p>")
     data["specialties"][0]["notes"].pop()
     assert any("index.html" in r for r in check(data, site_dir=site, names=FAKE_NAMES))
 

@@ -37,8 +37,8 @@ The converter reads the document's **headings**, so:
 - Extra Heading 2 sections (like "Other things to organise") and notes starting with
   `*` are fine. They are shown on the page as well.
 
-Personal mobile numbers (04…) are removed automatically, so you can keep them in
-your document. Numbers starting with **8** become "tap to call" buttons.
+Phone numbers are shown exactly as you write them (the 04 numbers are hospital phones).
+Numbers starting with **8** become "tap to call" buttons.
 
 ## 3. Run the sync by hand (e.g. right after an important edit)
 
@@ -64,7 +64,7 @@ good version. GitHub emails the repository owner and opens an issue titled
 | N specialties disappeared | More than 3 specialties vanished at once | If you really removed them, run the sync by hand with **Allow more than 3 specialties to disappear** ticked |
 | still listed in the Specialty index | A specialty vanished but is still in your index | Usually its heading style was lost: make it Heading 1 again |
 | size changed … more than ±40% | The content changed a lot in one go | Check the document; if it's intended, ask the maintainer to run it once with the check relaxed |
-| Leak check | A mobile number or a listed name got through | Tell the maintainer; for a new name, add it to the private list (step 5) |
+| Leak check | A listed name got through | Tell the maintainer; for a new name, add it to the private list (step 5) |
 | The REDACTIONS_YML secret … is missing | The private list of names to hide is not set | Add it (step 5) |
 
 After you fix the document, run the sync by hand (step 3). When it passes, the issue

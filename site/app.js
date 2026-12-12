@@ -373,7 +373,7 @@
           h("p", null, DISCLAIMER)),
         h("section", { class: "card prose" },
           h("h2", null, "How it updates"),
-          h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, removes personal mobile numbers and names, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
+          h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, replaces staff names with their roles, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
           h("p", null, "Numbers starting with 8 can be tapped to call (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
