@@ -1,0 +1,118 @@
+# LVH Consult Guide: handoff for coding agents
+
+Read this before changing anything. `README.md` is the human overview, `HANDOVER.md`
+is the non-coder maintainer guide, `docs/PLAN.md` holds the design decisions.
+
+## What this is
+
+An unofficial, offline-capable phone web app for Liverpool Hospital JMOs: who to call
+for a consult, and what to have ready. Live at **https://lvh-consult-guide.vercel.app**.
+
+The content is not written here. It comes from the JMO Specialty Consult & Referral
+Guide, a Word file on Google Drive (file id `1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756`).
+
+```
+Google Drive .docx
+   │  weekly GitHub Action (.github/workflows/sync.yml, Mon ~06:00 Sydney, or run by hand)
+   ▼
+scripts/download.py ─► converter/convert.py ─► converter/guards.py ─► commit data/guide.json
+                                                                           │
+                                       Vercel builds every push to main ◄──┘
+                                       (vercel.json → scripts/build.sh → _site/)
+```
+
+GitHub Pages is **not** used any more (it was unpublished so the address carries no
+personal username). Don't re-add a Pages deploy.
+
+## Rules that must not be broken
+
+1. **Clinical text is verbatim.** Never paraphrase, summarise, reorder or "fix" guide
+   content in code or in `data/guide.json`. Corrections go to the guide's author via the
+   in-app "Report a correction" Google Form; the next sync picks them up.
+2. **Never hand-edit `data/guide.json`.** The sync overwrites it. Change the converter
+   instead.
+3. **A broken or half-parsed sync must never go live.** If you loosen a guard in
+   `converter/guards.py`, say why in the commit.
+4. **Never commit the .docx** or the Google service-account JSON (`.gitignore` covers them).
+5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
+   names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
+6. **No SWSLHD / NSW Health branding, no login, analytics, cookies or trackers.**
+   Checklist ticks stay in memory only.
+7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
+   (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
+8. 04 numbers are hospital-issued phones: keep them and keep them tappable.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `converter/convert.py` | .docx → JSON. Reads raw Word XML (sees through content controls, smart tags, hyperlinks, tracked changes, nested layout tables). `--report FILE` writes what it saw for specialties missing contacts. |
+| `converter/guards.py` | Publish checks: ≥30 specialties, ≤3 dropped (unless `--allow-big-drop`), none missing while still in the index, every specialty has in-hours + after-hours, 5 standard sections non-empty (Drug Approvals exempt), How to refer has 4 sections + 5 ISBAR rows, name-leak check, size within ±40%. |
+| `converter/phones.py` + `site/tel.js` | The tap-to-call rule. **Must stay identical**; both are checked against `converter/tests/tel_cases.json`. |
+| `converter/summarise.py` | "What changed" text for the commit message and `CHANGELOG.md`. |
+| `scripts/download.py` | Drive download with the service account (`GDRIVE_SA_JSON` secret). |
+| `scripts/build.sh` | Copies `site/` + `data/guide.json` into `_site/`, stamps the service-worker cache version. |
+| `site/` | The app: vanilla JS, no framework, no build step. `index.html`, `app.js` (all screens, hash routes `#/`, `#/g/<tab>`, `#/s/<id>`, `#/refer`, `#/about`), `styles.css`, `sw.js`, `config.js`, `manifest.webmanifest`, self-hosted Inter font, icons. |
+| `vercel.json` | Vercel build settings and cache headers (`sw.js` and `data/` are `no-cache`). |
+| `.github/workflows/` | `sync.yml` (weekly sync, opens/updates a `sync-failed` issue on failure), `ci.yml` (tests on every push). |
+
+### Tap-to-call rule
+- 5 digits starting with 8 → `tel:02873` + number (`EXT_PREFIX = "873"` in `site/config.js`
+  and `converter/phones.py`).
+- 8 digits starting with 873 → `tel:02` + number.
+- `04xx xxx xxx` (any spacing) → `tel:04…`; `+61 4…` → `tel:+614…`.
+- Pagers (4xxxx/5xxxx), 4-digit SDs and 2222 stay plain text.
+Change it in **both** files and add a case to `tel_cases.json`.
+
+### Guide structure the converter expects
+- H1 = specialty, preceded by a marker paragraph `MEDICAL` / `SURGICAL` / `CRITICAL CARE` / `Other`.
+- A contacts table right after the H1 (rows: In hours…, After hours, eMR / pathway, extras).
+- H2 sections matched by prefix: "Define the consult", "Before calling", "Examination",
+  "Results", "Urgent issues". Anything else becomes an extra section.
+- "Making a good consult" H1 → How to refer page (its ISBAR table → isbar rows).
+- "Specialty index" → used only to cross-check. "Resources" H2 → About page.
+
+## Commands
+
+```bash
+pip install -r converter/requirements.txt
+python -m pytest -q converter/tests          # 41 tests
+node tests/tel.test.js                        # tel.js ↔ phones.py parity
+bash scripts/build.sh data/guide.json && python -m http.server -d _site 8000
+python converter/guards.py data/guide.json --site _site   # run the publish checks locally
+```
+
+Convert a local copy of the guide (keep it outside the repo):
+```bash
+python converter/convert.py ~/Downloads/guide.docx /tmp/guide.json --report /tmp/report.md
+python converter/guards.py /tmp/guide.json --previous data/guide.json
+```
+
+## Shipping a change
+
+- Push to `main`. CI runs the tests; Vercel publishes about a minute later.
+- Site-only changes (`site/**`) go live on push. Converter changes take effect at the next
+  sync: Actions → **Weekly sync** → Run workflow.
+- Users get updates on the **second** open after a deploy (the service worker caches the
+  shell, fetches the new version, then swaps). `guide.json` is fetched network-first.
+- If you add a file the app needs offline, add it to `SHELL` in `site/sw.js`.
+
+## Phone gotchas (learnt the hard way)
+
+- iPhone Safari and home-screen apps colour the status-bar area from the **body**
+  background, so `body` is navy and the page is drawn on `#app`. Don't make body light
+  again or the top goes blurry.
+- iOS falls back to `/apple-touch-icon.png` at the site root, which is why there are root
+  copies. If the home-screen icon shows a letter, remove and re-add the app.
+- Status-bar style is read only when the app is added to the home screen.
+- Tap targets are ≥44px (`.tel::after` extends the hit area).
+- Check at 320px width: no horizontal scroll.
+
+## Settings outside the code
+
+- **GitHub secrets:** `GDRIVE_SA_JSON` (service account key). Optional: `REDACTIONS_YML`.
+  Optional repo variable `GDRIVE_FILE_ID` if the guide moves.
+- **Vercel:** project `lvh-consult-guide`, auto-deploys `main`.
+- **Correction form:** Google Form, pre-filled link in `site/config.js` `FEEDBACK_URL`
+  (`PAGE_NAME` is replaced with the current page's name).
+- **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
