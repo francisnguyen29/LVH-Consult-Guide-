@@ -495,6 +495,7 @@
           h("h2", null, "How it updates"),
           h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
+          h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
         installSteps(),
@@ -527,17 +528,63 @@
   window.addEventListener("hashchange", route);
 
   /* ---------- start ---------- */
+  var startedAt = Date.now();
+  var lastGuideCheck = 0;
+  function loadGuide() {
+    lastGuideCheck = Date.now();
+    return fetch("data/guide.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
   render(h("p", { class: "loading" }, "Loading the guide…"));
-  fetch("data/guide.json", { cache: "no-cache" })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  loadGuide()
     .then(function (data) { guide = data; buildIndex(); route(); })
     .catch(function () {
       render(h("div", { class: "pad" }, h("p", { class: "loading" },
         "The guide couldn’t be loaded. Check your connection and try again. Once it has loaded once, it works offline.")));
     });
 
+  /* ---------- staying up to date without reinstalling ----------
+   * The home-screen app is the website, so it updates itself:
+   * - New guide content: guide.json is fetched fresh on every open, and again
+   *   when the app comes back to the front after 15 minutes. New content is
+   *   swapped in quietly and shows on the next screen (or straight away on
+   *   the home list), so nobody loses their place mid-page.
+   * - New app version: the service worker is checked on open and whenever the
+   *   app comes back to the front. When a new version has installed, the page
+   *   reloads straight away if it was only just opened; otherwise it reloads
+   *   the next time the app is brought back to the front. */
+  var reloadPending = false;
+  function refreshGuide() {
+    if (!guide || Date.now() - lastGuideCheck < 15 * 60 * 1000) return;
+    loadGuide().then(function (data) {
+      if (!data || data.synced_at === guide.synced_at && data.source_modified === guide.source_modified) return;
+      guide = data; buildIndex();
+      var hash = location.hash || "#/";
+      if ((hash === "#/" || hash.indexOf("#/g/") === 0) && !state.query.trim()) route();
+    }).catch(function () {});
+  }
+
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      if (hadController) reg.update().catch(function () {});   // look for a new version on every open
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState !== "visible") return;
+        if (reloadPending) { location.reload(); return; }
+        reg.update().catch(function () {});
+        refreshGuide();
+      });
+      // Phones can keep an app open for days; check now and then while it's in use.
+      setInterval(function () {
+        if (document.visibilityState === "visible") reg.update().catch(function () {});
+      }, 60 * 60 * 1000);
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadController) { hadController = true; return; }   // first install: nothing to refresh
+      if (reloadPending) return;
+      if (Date.now() - startedAt < 10000) location.reload();
+      else reloadPending = true;
+    });
   }
 
 })();

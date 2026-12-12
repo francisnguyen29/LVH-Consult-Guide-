@@ -93,8 +93,12 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - Push to `main`. CI runs the tests; Vercel publishes about a minute later.
 - Site-only changes (`site/**`) go live on push. Converter changes take effect at the next
   sync: Actions → **Weekly sync** → Run workflow.
-- Users get updates on the **second** open after a deploy (the service worker caches the
-  shell, fetches the new version, then swaps). `guide.json` is fetched network-first.
+- The installed app updates itself; nobody needs to reinstall. `app.js` checks for a new service
+  worker on every open, when the app comes back to the front, and hourly while it's open. A new
+  version reloads the page at once if the app was opened in the last 10 seconds, otherwise at the
+  next return to the front, so nobody loses their place. `guide.json` is fetched network-first on
+  open and re-checked after 15 minutes in the background. Reinstalling is only needed for
+  home-screen metadata (icon, name, status-bar style), which iOS reads once.
 - If you add a file the app needs offline, add it to `SHELL` in `site/sw.js`.
 
 ## Phone gotchas (learnt the hard way)
