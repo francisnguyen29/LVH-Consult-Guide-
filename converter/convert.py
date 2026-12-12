@@ -17,7 +17,6 @@ from pathlib import Path
 
 import docx
 from docx.oxml.ns import qn
-from docx.table import Table
 from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -48,9 +47,13 @@ RESOURCES_H2 = "resources"
 _MD_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!<>|])")
 
 
+_INVISIBLE = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u00ad]")
+
+
 def clean(text):
     text = _MD_ESCAPE.sub(r"\1", text)
-    text = text.replace(" ", " ").replace("\t", " ")
+    text = _INVISIBLE.sub("", text)
+    text = text.replace("\u00a0", " ").replace("\t", " ")
     return re.sub(r"[ ]{2,}", " ", text).strip()
 
 
@@ -75,24 +78,93 @@ def heading_level(p):
     return None
 
 
-def cell_lines(cell):
-    """One entry per paragraph and per soft line break, empties removed."""
+# ---- raw XML reading ----------------------------------------------------
+# Word files can wrap content in content controls (w:sdt), smart tags, custom
+# XML, hyperlinks, fields or nested tables. Reading the XML directly means none
+# of that text is skipped.
+W_P, W_TBL, W_TR, W_TC = qn("w:p"), qn("w:tbl"), qn("w:tr"), qn("w:tc")
+_WRAPPERS = {qn("w:sdt"), qn("w:sdtContent"), qn("w:customXml"), qn("w:smartTag"),
+             qn("w:ins"), qn("w:hyperlink"), qn("w:fldSimple")}
+_SKIP = {qn("w:del"), qn("w:moveFrom"), qn("w:instrText"), qn("w:delText"),
+         qn("w:sdtPr"), qn("w:sdtEndPr"), qn("w:pPr"), qn("w:rPr"), qn("w:tblPr"),
+         qn("w:trPr"), qn("w:tcPr"), qn("w:tblGrid")}
+
+
+def para_text(p_el):
+    """All visible text of a paragraph, with line breaks as \\n."""
+    out = []
+
+    def walk(el):
+        for ch in el:
+            tag = ch.tag
+            if tag in _SKIP:
+                continue
+            if tag == qn("w:t"):
+                out.append(ch.text or "")
+            elif tag == qn("w:tab"):
+                out.append(" ")
+            elif tag in (qn("w:br"), qn("w:cr")):
+                out.append("\n")
+            elif tag == W_P:          # a paragraph inside a text box
+                walk(ch)
+                out.append("\n")
+            else:
+                walk(ch)
+    walk(p_el)
+    return "".join(out)
+
+
+def _children(el, wanted):
+    """Direct children with a wanted tag, looking through wrapper elements."""
+    for ch in el:
+        if ch.tag in wanted:
+            yield ch
+        elif ch.tag in _WRAPPERS:
+            yield from _children(ch, wanted)
+
+
+def cell_lines(tc):
+    """One entry per paragraph and per line break (nested tables included)."""
     lines = []
-    for p in cell.paragraphs:
-        for piece in p.text.split("\n"):
+    for el in _children(tc, {W_P, W_TBL}):
+        if el.tag == W_P:
+            pieces = para_text(el).split("\n")
+        else:
+            pieces = [x for row in table_rows(el) for cell in row for x in cell]
+        for piece in pieces:
             piece = clean(piece)
             if piece:
                 lines.append(piece)
     return lines
 
 
+def table_rows(tbl):
+    rows = []
+    for tr in _children(tbl, {W_TR}):
+        cells = [cell_lines(tc) for tc in _children(tr, {W_TC})]
+        cells = [c for c in cells if c]  # empty / merged-continuation cells
+        if cells:
+            rows.append(cells)
+    return rows
+
+
+def _unwrap_layout_table(rows, tbl):
+    """A one-cell table that only holds another table: use the inner one."""
+    tcs = [tc for tr in _children(tbl, {W_TR}) for tc in _children(tr, {W_TC})]
+    if len(tcs) == 1:
+        inner = list(_children(tcs[0], {W_TBL}))
+        if len(inner) == 1 and not any(clean(para_text(p)) for p in _children(tcs[0], {W_P})):
+            return table_rows(inner[0])
+    return rows
+
+
 def iter_blocks(document):
     """Yield ("h", level, text) | ("p", None, text) | ("table", None, rows)."""
-    for child in document.element.body.iterchildren():
-        if child.tag == qn("w:p"):
+    for child in _children(document.element.body, {W_P, W_TBL}):
+        if child.tag == W_P:
             p = Paragraph(child, document)
             level = heading_level(p)
-            for piece in p.text.split("\n"):
+            for piece in para_text(child).split("\n"):
                 text = clean(piece)
                 if not text:
                     continue
@@ -100,19 +172,8 @@ def iter_blocks(document):
                     yield ("h", level, text)
                     break  # a heading is one block even if it has line breaks
                 yield ("p", None, text)
-        elif child.tag == qn("w:tbl"):
-            t = Table(child, document)
-            rows = []
-            for row in t.rows:
-                cells, seen = [], set()
-                for c in row.cells:  # merged cells repeat; keep each once
-                    if id(c._tc) in seen:
-                        continue
-                    seen.add(id(c._tc))
-                    cells.append(cell_lines(c))
-                if any(cells):
-                    rows.append(cells)
-            yield ("table", None, rows)
+        else:
+            yield ("table", None, _unwrap_layout_table(table_rows(child), child))
 
 
 def section_kind(title):
@@ -121,6 +182,11 @@ def section_kind(title):
         if t.startswith(prefix):
             return kind
     return "other"
+
+
+def looks_like_contacts(rows):
+    labels = [(r[0][0] if r and r[0] else "").lower() for r in rows]
+    return any(l.startswith(("in hours", "after hours")) for l in labels)
 
 
 def is_footnote(text):
@@ -164,8 +230,11 @@ class Builder:
     def _contacts_table(self, rows):
         c = self.cur["contacts"]
         for cells in rows:
-            label = " ".join(cells[0]) if cells else ""
-            lines = [self.r(x) for cell in cells[1:] for x in cell]
+            first = list(cells[0]) if cells else []
+            label = first.pop(0) if first else ""
+            while first and first[0].startswith("("):   # "In hours" / "(0830-1700)"
+                label += " " + first.pop(0)
+            lines = [self.r(x) for x in first + [x for cell in cells[1:] for x in cell]]
             lines = [x for x in lines if x]
             entry = {"label": self.r(label), "lines": lines}
             low = label.lower()
@@ -268,7 +337,8 @@ class Builder:
                 self.refer["isbar"].append({"letter": letter, "label": label, "lines": body})
             return
         if self.mode == "specialty":
-            if self.sec is None and all(v is None for k, v in self.cur["contacts"].items() if k != "extra"):
+            no_contacts = all(v is None for k, v in self.cur["contacts"].items() if k != "extra")
+            if no_contacts and (self.sec is None or looks_like_contacts(rows)):
                 self._contacts_table(rows)
             else:
                 self._other_table_into_section(rows)
@@ -287,11 +357,12 @@ class Builder:
             dest.append(" — ".join(" ".join(c) for c in cells if c))
 
 
-def convert(docx_path, source_modified=None, redactor=None):
+def convert(docx_path, source_modified=None, redactor=None, report=None):
     redactor = redactor or Redactor()
     document = docx.Document(str(docx_path))
     blocks = list(iter_blocks(document))
     b = Builder(redactor)
+    log = {}
     for i, (kind, level, payload) in enumerate(blocks):
         nxt = blocks[i + 1] if i + 1 < len(blocks) else None
         if kind == "h":
@@ -300,13 +371,23 @@ def convert(docx_path, source_modified=None, redactor=None):
             b.paragraph(payload, nxt)
         else:
             b.table(payload)
+        if b.cur is not None:
+            key = b.cur["id"]
+            if kind == "h":
+                desc = f"Heading {level}: {payload[:70]}"
+            elif kind == "p":
+                desc = f"paragraph: {payload[:70]}"
+            else:
+                desc = f"table, {len(payload)} rows: " + " | ".join(
+                    (r[0][0][:30] if r and r[0] else "?") for r in payload[:4])
+            log.setdefault(key, []).append(desc)
 
     for s in b.specialties:
         if s["group"] is None:
             s["group"] = "other"
             s["groupMissing"] = True  # surfaced by the guards
 
-    return {
+    data = {
         "title": redactor(b.title or ""),
         "source_modified": source_modified,
         "synced_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
@@ -316,6 +397,15 @@ def convert(docx_path, source_modified=None, redactor=None):
         "preamble": [redactor(x) for x in b.preamble],
         "index": {k: [redactor(x) for x in v] for k, v in b.index.items()},
     }
+    if report is not None:
+        for s_ in b.specialties:
+            c = s_["contacts"]
+            if not (c["inHours"] and c["inHours"]["lines"]) or not (c["afterHours"] and c["afterHours"]["lines"]):
+                report.append(f"### {s_['name']}: what the converter saw\n")
+                # Blocks logged under the previous specialty belong to the run up to this heading.
+                report.extend(f"- {d}" for d in log.get(s_["id"], [])[:25])
+                report.append("")
+    return data
 
 
 def main(argv=None):
@@ -324,10 +414,14 @@ def main(argv=None):
     ap.add_argument("out")
     ap.add_argument("--modified", help="Drive modifiedTime (ISO 8601)")
     ap.add_argument("--redactions", help="path to redactions.yml")
+    ap.add_argument("--report", help="write a structure report for specialties without contacts")
     a = ap.parse_args(argv)
     from redact import load_names
     red = Redactor(load_names(a.redactions)) if a.redactions else Redactor()
-    data = convert(a.docx, a.modified, red)
+    report = []
+    data = convert(a.docx, a.modified, red, report)
+    if a.report:
+        Path(a.report).write_text("\n".join(report), encoding="utf-8")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

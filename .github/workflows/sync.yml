@@ -63,7 +63,8 @@ jobs:
         run: |
           echo "The converter could not read the guide" > "$RUNNER_TEMP/reason.txt"
           python converter/convert.py "$RUNNER_TEMP/guide.docx" "$RUNNER_TEMP/guide.json" \
-            --modified "$(cat "$RUNNER_TEMP/modified.txt")"
+            --modified "$(cat "$RUNNER_TEMP/modified.txt")" \
+            --report "$RUNNER_TEMP/report.md"
 
       - name: Check (guards + leak check on the built site)
         run: |
@@ -126,6 +127,14 @@ jobs:
             echo "**Run:** $run_url"
             echo
             if [ -s "$RUNNER_TEMP/guards.txt" ]; then echo '```'; cat "$RUNNER_TEMP/guards.txt"; echo '```'; fi
+            if [ -s "$RUNNER_TEMP/report.md" ]; then
+              echo
+              echo "<details><summary>What the converter saw (for fixing the parser)</summary>"
+              echo
+              head -c 50000 "$RUNNER_TEMP/report.md"
+              echo
+              echo "</details>"
+            fi
             echo
             echo "See HANDOVER.md, section \"When a sync fails\", for what each message means."
           } > "$RUNNER_TEMP/issue.md"
