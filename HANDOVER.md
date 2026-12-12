@@ -111,7 +111,7 @@ Francis transfers it to you: Settings → General → Danger Zone → **Transfer
 then type your GitHub username. You accept from the email GitHub sends. Then:
 
 1. Settings → Pages: check **Source** is "GitHub Actions".
-2. The web address changes to `https://<your-username>.github.io/lvh-consult-guide/`.
+2. The web address changes to `https://<your-username>.github.io/<repository-name>/` (today: `https://francisnguyen29.github.io/LVH-Consult-Guide-/`).
    Share the new address. Anyone who added the old one to their home screen needs to add it again.
 
 ## 8. Replace the robot with your own (after the transfer)

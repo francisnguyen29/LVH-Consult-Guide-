@@ -2,7 +2,7 @@
 window.APP_CONFIG = {
   // Where "Report a correction" goes. A Google Form owned by the guide's
   // author is the best long-term target. Until then: a GitHub "new issue" page.
-  FEEDBACK_URL: "https://github.com/francisnguyen29/lvh-consult-guide/issues/new?labels=correction&title=Correction%3A+",
+  FEEDBACK_URL: "https://github.com/francisnguyen29/LVH-Consult-Guide-/issues/new?labels=correction&title=Correction%3A+",
 
   // The public JMO phone directory.
   DIRECTORY_URL: "https://lvhjmo.org/",
