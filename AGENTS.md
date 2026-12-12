@@ -104,8 +104,8 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 
 ## Search engines
 
-- The site is indexable (no `noindex`). Specialty pages live at `/<id>` (`vercel.json` has
-  `cleanUrls`), and app.js takes over at the same address. Inside the app, specialty links keep the
+- The site is indexable (no `noindex`). Specialty pages live at `/<id>` (a `vercel.json`
+  rewrite, not `cleanUrls`, so the root Google verification file is served without a redirect), and app.js takes over at the same address. Inside the app, specialty links keep the
   real `/<id>` href for crawlers but move within the app (`/#/s/<id>`), so it stays instant and offline.
 - Offline, a `/<id>` address falls back to the cached home page, which routes by path.
 - Specialty ids become page addresses: `prerender.js` refuses ids that clash with site files.

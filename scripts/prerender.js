@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Pre-render pages for search engines, run by scripts/build.sh after _site/ is assembled.
  *
- *   _site/<id>.html   one static page per specialty, served at /<id> (vercel.json cleanUrls)
+ *   _site/<id>.html   one static page per specialty, served at /<id> (vercel.json rewrite)
  *   _site/index.html  home page gets a canonical link and a plain list of specialty links
  *   _site/sitemap.xml every page, lastmod = the guide's Drive modified date
  *   _site/robots.txt  allow all, points at the sitemap
