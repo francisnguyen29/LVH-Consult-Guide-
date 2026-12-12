@@ -1,0 +1,2811 @@
+{
+ "title": "",
+ "source_modified": "2026-12-12T03:24:05.416Z",
+ "synced_at": "2026-12-12T03:38:22Z",
+ "howToRefer": {
+  "sections": [
+   {
+    "title": "Before contacting (requesting a consult)",
+    "kind": "refer",
+    "items": [
+     "Check latest observations, trends, pathology, imaging, medication chart and prior specialist correspondence.",
+     "Define a ONE-SENTENCE clinical question and desired action: advice, bedside review, admission, procedure, or takeover of care.",
+     "If unsure, clarify question with the registrar/consultant",
+     "Decide urgency and explain why. For an unstable patient, escalate to MET call (2222) or senior clinician immediately",
+     "Check with your team registrar/consultant if the request or expected outcome is unclear.",
+     "Document on eMR, whom you spoke to, advice received and escalation/communication plan."
+    ]
+   },
+   {
+    "title": "ISBAR",
+    "kind": "isbar",
+    "items": []
+   },
+   {
+    "title": "Close the loop",
+    "kind": "refer",
+    "items": [
+     "Read back critical instructions and clarify responsibility for orders, repeat investigations and review.",
+     "Confirm whether review is accepted and expected timing; re-escalate if deterioration or no response within clinically appropriate time.",
+     "Confirm Registrar/specialist name, time contacted, advice, pending tasks and handover plan."
+    ]
+   },
+   {
+    "title": "Urgent versus routine",
+    "kind": "refer",
+    "items": [
+     "A referral does not replace resuscitation, if the patient is unwell call a MET call on 2222.",
+     "Prioritise immediate senior review for acute airway threats, shock, rapidly worsening neurological deficits, major bleeding, threatened limb/vision, severe metabolic disturbance, or other time-critical pathology."
+    ]
+   }
+  ],
+  "isbar": [
+   {
+    "letter": "I",
+    "label": "Identify",
+    "lines": [
+     "“Hi, I’m [name], the [role] on [ward/team]. Is this a good time for a [urgent/routine] referral?”",
+     "“Would you like the story or MRN?”"
+    ]
+   },
+   {
+    "letter": "S",
+    "label": "Situation",
+    "lines": [
+     "“I’m calling about [patient identifier] with [working diagnosis], for [specific question/action].”"
+    ]
+   },
+   {
+    "letter": "B",
+    "label": "Background",
+    "lines": [
+     "Relevant comorbidities, prior treatment/procedures, function and current goals of care."
+    ]
+   },
+   {
+    "letter": "A",
+    "label": "Assessment",
+    "lines": [
+     "Recent obs, examination, investigations, current management and clinical trajectory."
+    ]
+   },
+   {
+    "letter": "R",
+    "label": "Recommendation",
+    "lines": [
+     "“Could you [review/advise/accept], ideally by [timeframe]? Are there immediate steps while awaiting review?”"
+    ]
+   }
+  ]
+ },
+ "specialties": [
+  {
+   "id": "cardiology",
+   "name": "Cardiology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1700)",
+     "lines": [
+      "Ward Consults: 49459",
+      "ED Consults: 50357",
+      "Echo Consults: via Switch",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On Call Cardiology Advanced Trainee > (if nil response) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "TTE/TOE order"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [ACS / arrhythmia / decompensated heart failure / structural disease/risk vs benefit of multiple antiplatelet therapy +/- anticoagulants if need to withhold/cease] and request for [advice / review / takeover / intervention]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Presenting symptoms, onset, haemodynamic stability and symptom trajectory.",
+      "Prior IHD, PCI/CABG, HF, valves, pacemaker, arrhythmias",
+      "Cardiology Letters, Previous Echocardiograms",
+      "Cardiac risk factors; antiplatelets, anticoagulants and rate/rhythm agents; management to date."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "HR/BP, perfusion, oxygenation",
+      "Volume status and heart failure signs",
+      "Including current weight and dry weight if possible",
+      "Baseline exercise tolerance",
+      "Chest pain if any and time frame"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "12-lead ECG and comparison",
+      "Telemetry if relevant",
+      "Serial troponin when indicated",
+      "FBC, EUC, CMP (Mg)",
+      "HbA1c and lipids if ACS",
+      "CXR",
+      "Recent TTE if available",
+      "Anticoagulants and indications - artificial valves, AF etc.",
+      "Relevant heart failure medication regime and compliance",
+      "Cardiac device make and model if needing electrophysiology input"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Ongoing ischaemic symptoms with instability, malignant arrhythmia esp if with haemodynamic instability e.g. AF RvR failed rate control, frequent runs of VT, cardiogenic shock or acute pulmonary oedema."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "respiratory",
+   "name": "Respiratory",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "ED Referrals: 50091",
+      "Ward Consult: 48607",
+      "Respiratory Failure Consults: 50921",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On Call Respiratory Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice regarding [hypoxaemia / COPD or asthma exacerbation / pleural disease / respiratory failure/ pulmonary embolism]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Baseline functional capacity, smoking, respiratory diagnoses, previous ICU/NIV/intubation.",
+      "Home O₂ and inhaler regimen; exacerbation history; infection and occupational exposures.",
+      "Antibiotics and steroids already given; response and ceilings of care relevant to NIV.",
+      "Home oxygen"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "RR/WOB",
+      "SpO₂ and O₂ delivery",
+      "Chest examination",
+      "Mental state"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "ABG/VBG when relevant",
+      "CXR/CT Chest/CTPA",
+      "FBC, CRP, EUC",
+      "Microbiology",
+      "Prior spirometry"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Escalating oxygen/ventilatory support, exhaustion, altered consciousness, haemodynamic compromise or threatened airway."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "gastroenterology",
+   "name": "Gastroenterology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830- 1700)",
+     "lines": [
+      "Ward Consults (Mon-Fri): SD 2827 / 0457537573",
+      "ED Consults: 50455",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Gastro Advanced Trainee > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Request [endoscopy / GI bleeding assessment / liver disease review / diagnostic advice/ PEG tubes]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "GI bleed: haematemesis/melaena, estimated loss, NSAIDs/anticoagulants, ulcer/cirrhosis history and last oral intake.",
+      "Liver disease: aetiology, alcohol, new medications, signs of decompensation; any previous endoscopies.",
+      "Resuscitation, transfusions and pharmacological management already initiated."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Vitals and shock signs",
+      "Abdominal exam +/- PR Exam (if relevant)",
+      "Encephalopathy, ascites, stigmata of liver disease"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Hb and trend",
+      "Platelets, INR, LFTs and albumin",
+      "Urea (for UGI bleed)",
+      "Group & screen/crossmatch if indicated",
+      "Relevant imaging"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Major or ongoing GI haemorrhage, shock, suspected acute liver failure or encephalopathy."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "renal",
+   "name": "Renal",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1700)",
+     "lines": [
+      "Ward Consults: 50102",
+      "ED Consults: 50229",
+      "Renal Transplant consults: Switch",
+      "Haemodialysis and Peritoneal Dialysis Consults: 50901",
+      "If urgent, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Renal Advanced Trainee > (if nil response) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice on [AKI / electrolyte disturbance / dialysis / fluid management/ renal transplant patients]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Baseline creatinine/eGFR, trajectory, renal diagnosis and treating nephrologist",
+      "Fluid balance, urine output, losses, volume depletion or overload; nephrotoxin exposure.",
+      "Dialysis modality, access, schedule, most recent or missed sessions",
+      "Access type (e.g. PD catheter, Vascath, AV Fistula) and how long it has been in situ",
+      "If transplant patient: type of transplant (DCD/DBD/live donor) and timing since transplant, most importantly blood pressure, fluid balance in terms of urine output, infective symptoms (T>37.5 is considered a fever), blood pressure, presence/absence of graft site pain and current immunosuppression",
+      "Bowel chart if relevant (especially important for PD patients)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Fluid status review",
+      "BP, weight, oedema",
+      "Access site if relevant and patency of which",
+      "AV fistula examination (location, signs of infection, thrill, pulsatility, limb swelling)",
+      "PD catheter (signs of infection at PD site, PD fluid appearance, patency, abdominal exam, abdominal x-ray if relevant)",
+      "Presence/absence of renal angle tenderness / graft site pain for kidney transplants"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Serial EUC and bicarbonate",
+      "K and ECG +/- VBGs if relevant as often in metabolic acidosis",
+      "Urine ACR/PCR, urinalysis/urine microscopy, previous documented history of resistant organisms",
+      "Urinary tract imaging if obstruction suspected (CTKUB/Renal Tract US)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Life-threatening hyperkalaemia, refractory pulmonary oedema, severe acidosis or uraemic complications, anything renal transplant related needs to be escalated immediately to renal transplant AT (+ transplant vascular reg on call if graft site tenderness after acute kidney transplant)."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "endocrinology",
+   "name": "Endocrinology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1630)",
+     "lines": [
+      "Ward Consults: 50000",
+      "ED Consults: 49632",
+      "Vascular Endocrine Consults: 51332",
+      "Obstetrics Consults: 49337",
+      "Diabetes Nurse Educator: SD 2752",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Endocrine Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice on [complex glycaemic control / thyroid / adrenal / calcium disorder]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Diabetes type, home and inpatient therapy, insulin timing, BSL patterns (before and after meals) and HbA1c",
+      "Nutrition status and planned procedures; steroid exposure; relevant endocrine history.",
+      "Micro/Macrovascular complications",
+      "Symptoms and prior treatment for thyroid, adrenal or calcium disturbance.",
+      "Recent infections",
+      "Diet",
+      "Private/Clinic Letters if possible"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Hydration and consciousness (presence of headache, nausea/vomiting and dizziness especially important in hyponatraemia)",
+      "Vitals",
+      "Relevant endocrine findings",
+      "Compliance to therapy",
+      "Amount and frequency of supplemental/PRN Novorapid doses used"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "BSL/ketones",
+      "Electrolytes",
+      "VBG (particularly important in DKA i.e. pH)",
+      "HbA1c",
+      "TSH/fT4 or cortisol if relevant"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Suspected DKA/HHS, adrenal crisis, severe symptomatic dysglycaemia or metabolic instability."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "neurology-stroke",
+   "name": "Neurology / Stroke",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "Ward Consults: 50584",
+      "ED Consults (0830-1600): 49764",
+      "Stroke Call*: 2222",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Evening ED Admission/ Urgent Ward Consults (1600-0000): 51355",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [new focal deficit / seizure / altered consciousness / neuromuscular problem]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Exact onset and last known well; collateral/witness history and progression.",
+      "Baseline cognition and mobility, past seizures/stroke, medications and anticoagulation.",
+      "Treatments already given and response."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "GCS and focused neurological examination",
+      "NIHSS if relevant",
+      "Glucose"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Brain/spine imaging as indicated",
+      "CT Stroke Series: CT Brain + CT angiogram (Arch to CoW + Carotids) + Perfusion",
+      "Blood glucose",
+      "Electrolytes",
+      "Coagulation",
+      "EEG/other studies if available"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Possible acute stroke, status epilepticus, evolving deficit, reduced consciousness or suspected cord/cauda equina compression; activate local emergency pathways."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": [
+    "*Note: For a stroke call, a Neurology AT will call through to the phone which the 2222 call was called through, prepare a neuro examination and relevant history"
+   ]
+  },
+  {
+   "id": "haematology",
+   "name": "Haematology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "Ward Consults: SD 2100 / 0467446621",
+      "ED Consults: 48660",
+      "Thrombosis and Haemostasis Consults: SD 2983",
+      "Massive Transfusion Protocol: 0488386700",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "0418233072 or Switch > On-call Haematology Advanced Trainee > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice on [cytopenia / coagulopathy and thrombosis / haemolysis / haematological malignancy / transfusion reactions]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Known haematological diagnosis, treating consultant and chemotherapy dates, complications with therapy, if treatment is for curative or palliative intent and if currently in remission",
+      "Fevers: neutropenic / non-neutropenic fevers, current antibiotics, previous microbiology and MROs, if port/PICC line in",
+      "Blood count abnormalities: chronicity and trends, relevant treatment, new drugs and bleeding history",
+      "Thrombosis: VTE event details, provoking factors, anticoagulant indication, agent and last dose, results of thrombophilia screen, bleeding risk - note PEs often managed by respiratory so would suggest respiratory consult in this instance",
+      "Bone marrow transplant: allogenic vs autologous transplant, timing post transplant and any infective symptoms",
+      "CAR-T: timing post CAR-T and specific regimen, concerns regarding CRS/ICANS and any infective symptoms",
+      "Transfusion reaction: baseline temperature prior to transfusion and new temperature, confounding illness, any shortness of breath or urticarial symptoms, if pre-medication given, previous transfusion reactions"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Temperature and clinical stability, if sudden weight gain worth mentioning as well as can be side effect of chemotherapy",
+      "Bleeding / lymphadenopathy / organomegaly and presence/absence of rashes, mucositis, abdominal pain and diarrhoea",
+      "Symptoms suggestive of infection, external lines and tubes that can be ports of infection",
+      "Vision changes and new neurological symptoms if concerned about cord compression or hyperviscosity syndrome"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Last haematology clinic letters, if known to be in remission or not",
+      "FBC/differential and blood film (consider thrombophilia screen if consulting for thrombosis)",
+      "TLS bloods if concerned (uric acid, potassium, phosphate, calcium, LDH), add on G6PD screen if none",
+      "Coagulation studies (including d-dimer and fibrinogen) if concerned about DIC, 4Ts score if concerned about HITS",
+      "Renal function",
+      "Haemolysis labs: bilirubin, LDH, haptoglobin, DAT, blood film, reticulocytes",
+      "CRS/ICANS score prior to calling (on EVIQ) if on CAR-T or being treated with bispecific antibodies"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Febrile neutropenia, major bleeding, thrombotic emergency, suspected haematological emergency (CRS / ICANS / TLS / DIC / hyperviscosity syndrome / cord compression)"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "infectious-diseases",
+   "name": "Infectious Diseases",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1630)",
+     "lines": [
+      "ED Admissions and Ward Consults: 49086",
+      "Liverpool Consults and AMS: 0475820994",
+      "External ID Consults: SD 2637 / 0477347615",
+      "AMS Pharmacist (0830-1700): SD 2710",
+      "AMS Physician: SD 2711",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Infectious Disease Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "For Liverpool Inpatient Consults > Infectious Disease Medical Consult Request form in eMR (please ensure you have discussed this with the registrar/consultant prior to putting the referral through)"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice on [antibiotic selection/duration / resistant organism / persistent sepsis / source control]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Consider a full septic screen",
+      "Source, onset, previous relevant infections and resistant organisms.",
+      "Antimicrobials including doses, start dates, previous antimicrobial history",
+      "Allergies and nature of reactions, consider doing a PENFAST score for penicillin allergies",
+      "Immunosuppression, indwelling devices, source control efforts and recent procedures.",
+      "Consider reviewing eTG or having it open prior to the call, most of your answers are probably there!"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Vitals / sepsis physiology",
+      "Site and device examination"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Full septic screen (where appropriate)",
+      "Microbiological results (blood cultures, urine cultures***, operative samples, biopsies, …)",
+      "Check if samples were collected pre or post antibiotics",
+      "WCC / CRP / fever trend",
+      "Imaging",
+      "E.g. X-ray/CT/MRI scan for suspected Osteomyelitis, US abdomen, TTE",
+      "Renal / liver function (dialysis, cirrhosis)",
+      "Consider: urinary atypical antigens, Procalcitonin"
+     ],
+     "notes": [
+      "***Urine MCS: specify if fresh sample (MSU, in and out catheter, IDC insertion < 24 hours) vs IDC sample (> 24 hours)"
+     ]
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Septic shock, rapidly progressive infection, suspected necrotising infection or CNS infection; initiate local emergency management."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "geriatric-medicine",
+   "name": "Geriatric Medicine",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1630)",
+     "lines": [
+      "Medical Consults: 50456",
+      "Surgical Consults/STARRS: 50354",
+      "ED Admissions: 50323",
+      "Geriatric Outreach: SD 2757",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Geriatrician",
+      "Overnight ED Admission (AMR): Phone 89041"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [delirium / frailty / cognition / complex discharge or function]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Baseline cognition, mobility, ADLs, accommodation, carers and supports.",
+      "Collateral history from carers/family if relevant",
+      "Delirium onset/triggers, medications, falls, collateral history and prior geriatric involvement.",
+      "Signs of infection if relevant",
+      "Advance care planning, goals and current acute medical issues."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Cognition and delirium assessment",
+      "Postural BP if appropriate",
+      "Function and mobility",
+      "Source of infection",
+      "Urine culture, Resp Viral Swab"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "FBC/EUC",
+      "Medication review",
+      "Targeted reversible-cause investigations"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Severe agitation threatening safety, rapidly deteriorating consciousness or unstable underlying illness."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "medical-oncology",
+   "name": "Medical Oncology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1700)",
+     "lines": [
+      "ED/Ward Consults: 50315/ 49674",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Medical Oncology Advanced Trainee > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [newly diagnosed cancer undergoing work-up / cancer symptoms / treatment-related complications]"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Results of tissue biopsy and subsequent diagnosis - ideally would not consult this team until tissue biopsy is done confirming solid tumour malignancy as they unable to advise appropriately before confirmed cancer",
+      "Cancer staging and oncologist known to",
+      "Current and previous treatment, and if curative or palliative intent, and if any toxicities related to that - if not on active treatment then likely will be more suitable for palliative care",
+      "Relevant cancer markers",
+      "ECOG / functional status / cardiovascular status and family supports - determines if patient is for chemotherapy",
+      "Goals of care and patient’s decision making capacity, if known to palliative care previously",
+      "Symptom burden in relation to cancer - appetite, nausea/vomiting, pain etc",
+      "Presence/absence of oncological complications - if fever non neutropenic vs neutropenic and trends of neutrophils and if GCSF given recently"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Nutrition status",
+      "Symptoms of infection, external lines and tubes that can be ports of infection",
+      "If concerned about cord compression neurological exam is very important",
+      "Weight and Height (if relevant)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Oncology letters",
+      "MOSAIQ letters/Clinical Notes or private",
+      "Cancer markers last done",
+      "Oncological treatment dosing and timing and missed any treatments",
+      "Recent scans",
+      "Septic Screen results (if relevant)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Febrile neutropenia, SVC obstruction, Cord compression, Malignant SBO"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "palliative-care",
+   "name": "Palliative Care",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1630)",
+     "lines": [
+      "ED Consults: 50030",
+      "Ward Consults: 51349",
+      "Community AT: 0407662141",
+      "CNC (if minor symptoms/organising community pall care services) : via switch",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Palliative Care Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Advice regarding [refractory symptoms / goals of care / community palliative services/palliative care TOC (only after initial consult)].",
+      "Special case - voluntary assisted dying (VAD) if considerable prognosis but patient and family persistently wishing - follow palliative care team direction to consult with VAD team"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Primary diagnosis, trajectory, prognosis (if known), active versus palliative treatment or both await family decision",
+      "Symptoms and therapies attempted; breakthrough analgesia used, opioid tolerance, renal/hepatic function, status of bowels, oliguria/urinary retention",
+      "Important medical history that can possibly affect anticipatory medication choices and dosing: Parkinson’s disease, epilepsy, substance use/opioid replacement therapy (Especially methadone)",
+      "Patient and family understanding, decision-making capacity, family supports, documented goals of care and consent",
+      "Know who is decision making and delegation person, enduring guardianship if in place",
+      "Discharge destination in mind, private hospital vs hospice vs RACF vs home - existing level of support available in community, home situation if planning to discharge home with community palliative care service",
+      "Current allied health involvement and known concerns needing attention"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Symptom burden",
+      "Respiratory effort, pain, urinary retention, constipation",
+      "Performance status",
+      "Cognition/comfort"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Pertinent investigation summaries",
+      "Current medication chart including PRNs (and frequency of PRNs)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Uncontrolled distressing symptoms or urgent end-of-life care needs if after hours (In hour urgent palliation should be managed by home team unless unable to); use appropriate senior and specialist escalation."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "immunology",
+   "name": "Immunology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1700)",
+     "lines": [
+      "ED/Ward Consults: 49264/ 50442",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Immunologist"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [suspected immune deficiency / drug allergy / allergy challenge / immune-mediated disease] and advice on investigation or management."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Recurrent, severe or unusual infections; organisms, sites, frequency and response to treatment.",
+      "For allergy: suspected trigger, timing, manifestations, treatment and previous tolerance; distinguish adverse effects from hypersensitivity, challenge test, contrast allergy",
+      "Autoimmune history, immunosuppression, vaccination history, family history and prior immunology assessment."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Vitals and clinical stability",
+      "Rash/angioedema",
+      "Respiratory findings",
+      "Lymphadenopathy or organ involvement"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "FBC/differential",
+      "Immunoglobulins or complement if relevant",
+      "Microbiology",
+      "Previous allergy/immune work-up",
+      "Medication timeline"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Anaphylaxis or threatened airway: activate emergency response and treat immediately. Severe infection in an immunocompromised patient requires urgent senior review."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "rheumatology",
+   "name": "Rheumatology",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1630)",
+     "lines": [
+      "ED Consults: 49499",
+      "Ward Consults: 50835",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Rheumatology Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [inflammatory arthritis / vasculitis / connective-tissue disease / treatment complication]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Symptom pattern/duration, systemic manifestations and prior diagnoses.",
+      "DMARDs/biologics/steroids, recent changes, infections and immunosuppression.",
+      "Affected joints, disability and previous specialist care.",
+      "Previous joint aspirates"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Joint distribution / synovitis (oedema, erythema)",
+      "Skin / vascular / systemic features"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "FBC, CRP/ESR, EUC, LFTs",
+      "Urinalysis",
+      "Imaging / prior autoantibodies if available"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Suspected organ-threatening vasculitis, septic arthritis or rapidly evolving systemic illness. Suspected septic arthritis should be discussed with Orthopaedics."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "acute-medicine-general-medicine",
+   "name": "Acute Medicine/ General Medicine",
+   "group": "medical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800 - 1630)",
+     "lines": [
+      "ED Consults: 48684",
+      "Ward Consults: 50922",
+      "If urgent or nil answer, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "For ED Admissions: Admissions Medical Registrar SD 89041 (Pager: 49102)",
+      "OR",
+      "(if urgent) Switch > On-call Acute/General Medicine Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Request admission, assessment or takeover of care for an undifferentiated or multi-system acute medical problem not more appropriately managed by a specialty team. State the working diagnosis, urgency and specific disposition/request."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Presenting complaint, onset, clinical trajectory and working diagnosis/differentials; key comorbidities, medications, allergies and prior admissions.",
+      "Current physiology and clinical stability; treatment already provided, response, functional baseline, supports and anticipated discharge barriers.",
+      "SHIP (Self Harm and Intoxication Pathway): identify poisoning/overdose, attempted hanging or severe intoxication; obtain agent(s), estimated dose, timing, co-ingestants, intent, pre-hospital course and collateral where possible.",
+      "Distinguish severe intoxication requiring SHIP/medical admission from uncomplicated intoxication, which is generally managed via Drug & Alcohol (D&A) pathways."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Full set of observations and trends",
+      "GCS/mental state",
+      "airway, breathing and circulation",
+      "Focused systemic examination",
+      "Fluid balance",
+      "Capacity, safety and self-harm risk assessment when relevant"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Relevant FBC, EUC, LFT, glucose, VBG/ABG, ECG and imaging based on presentation.",
+      "For SHIP: consider paracetamol level, salicylate level, ethanol, toxicology-specific tests and serial observations as clinically indicated; assess for neck/airway injury after hanging."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Reduced consciousness, compromised airway, respiratory depression, shock, seizures, significant toxidrome, serious deliberate overdose or post-hanging airway/neurological concerns: immediate resuscitation, senior/critical-care escalation and toxicology advice as appropriate. Do not delay emergency treatment for a routine consult."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "general-surgery-asu-trauma",
+   "name": "General Surgery / ASU/Trauma",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (dependant on team)",
+     "lines": [
+      "ASU/Emergency (24 hours): SD 2638",
+      "Trauma (0700-1530): SD 2875 / 0458406314",
+      "Colorectal (0700-1530): SD 2169 / 0457146119",
+      "Upper GI (0700-1530): SD 2168 / 0457231917",
+      "Head and Neck* (0700-1530): SD 2170",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As above- ASU/Emergency SD 2628"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [acute abdomen / obstruction / perforation / postoperative complication]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Pain onset, bowel motions/flatus, vomiting, bleeding, previous abdominal surgery.",
+      "If postoperative: operation/date/team, wound/drain issues and complications.",
+      "Last oral intake, relevant comorbidities and treatment to date."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Haemodynamic stability",
+      "Abdominal exam/peritonism",
+      "Hernia / wound exam",
+      "PR exam if relevant"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "FBC, EUC, CRP, lactate as appropriate",
+      "CT / ultrasound results",
+      "Group & screen if indicated"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Peritonitis, shock, suspected ischaemia/perforation or major haemorrhage."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": [
+    "*Note: Head and Neck is also known as Breast and Endocrine"
+   ]
+  },
+  {
+   "id": "orthopaedics",
+   "name": "Orthopaedics",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-2100)",
+     "lines": [
+      "All consults: SD 2698",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Orthopaedics Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [fracture/dislocation / septic joint / postoperative complication]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Mechanism, timing, limb dominance, prior surgery/hardware and baseline mobility.",
+      "Open versus closed injury; analgesia, splinting and antibiotics given.",
+      "Last oral intake and important surgical/anaesthetic risk factors."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Skin and wound status",
+      "Distal neurovascular exam before/after immobilisation",
+      "Joint above and below, irritability"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Relevant X-rays / CT",
+      "FBC and inflammatory markers when infection suspected"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Neurovascular deficit, suspected compartment syndrome, open fracture, septic arthritis or unstable trauma."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "urology",
+   "name": "Urology",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-1530)",
+     "lines": [
+      "All consults: SD 2171"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Urology Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [obstructed infected system / stone / retention (+/- clot) / haematuria / scrotal pain].",
+      "Procedural - Difficult IDC"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Stone size/location and prior stones/surgery; solitary kidney.",
+      "For difficult IDC - number of attempts, sizes and type of IDC tried, prior prostate enlargement/cancer/surgery, prior bladder cancer/surgery, any known anatomical anomalies",
+      "For clot retention - amount, prior prostate enlargement/cancer/surgery",
+      "Fever, urinary symptoms, retention, clots, anticoagulation and voiding history.",
+      "For scrotal pain: exact onset, associated symptoms and relevant history, activity prior/during onset",
+      "For haematuria: define grade I-V, onset, any prior investigations including renal tract imaging, CT IVP, urine flow cytometry (if painless haematuria esp if no anticoagulants)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Sepsis observations • abdominal/flank or scrotal examination as appropriate • catheter function"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Urine dip and MCS",
+      "EUC / creatinine",
+      "Imaging findings",
+      "Hb if bleeding",
+      "Anticoagulation if any"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Obstructed infected kidney, testicular torsion, anuria or clot retention with compromise.",
+      "Significant retention and failed IDC insertion",
+      "Severe AKI with obstructive causes"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "ent",
+   "name": "ENT",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-1530)",
+     "lines": [
+      "All Requests: SD 2175"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call ENT Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment for [upper airway / otological / nasal / throat / epistaxis / neck issue]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Stridor, dyspnoea, dysphagia, voice change, bleeding or foreign-body exposure.",
+      "ENT surgery, malignancy, smoking, diabetes, immunosuppression and anticoagulants.",
+      "Onset of pain/discharge/hearing loss and prior interventions."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Airway assessment",
+      "Otoscopy, oral cavity, neck exam",
+      "Anterior rhinoscopy if appropriate",
+      "Blood on oropharynx (epistaxis)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Relevant swabs",
+      "CT neck / sinuses where indicated",
+      "Bloods as clinically needed"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Stridor, threatened airway, expanding neck swelling, button battery, uncontrolled haemorrhage."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "vascular-surgery",
+   "name": "Vascular Surgery",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-1530)",
+     "lines": [
+      "All requests: SD 2174"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Vascular Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [acute limb ischaemia / aneurysm / vascular wound / access complication]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Onset, progression, pain, prior interventions and vascular history.",
+      "Smoking, diabetes, IHD, previous stroke, antiplatelet/anticoagulant therapy.",
+      "Ulcer location, duration and prior wound management."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Bilateral pulses / Doppler signals",
+      "Motor and sensory function",
+      "Limb temperature/colour",
+      "Wound extent"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Vascular imaging if available",
+      "ABPI where appropriate and safe",
+      "FBC, EUC, lactate"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Sudden painful pulseless limb, new motor deficit, suspected ruptured aneurysm or major vascular bleeding."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "plastic-and-faciomaxillary-liverpool-hand-surgery-fairfield",
+   "name": "Plastic and Faciomaxillary (Liverpool)/ Hand Surgery (Fairfield)",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-1530)",
+     "lines": [
+      "All requests: SD 2617/ 0467761497"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Plastics Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [complex wound / hand injury / burn / soft-tissue reconstruction]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Mechanism, timing, contamination and hand dominance.",
+      "Relevant previous surgery, diabetes, smoking, anticoagulation and tetanus status.",
+      "Initial wound care, antibiotics and analgesia given."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Wound depth and vascularity",
+      "Tendon, nerve and vascular function",
+      "Hand Examination (motor and sensory function)",
+      "Photographs with appropriate consent / policy"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "X-ray if foreign body/fracture suspected",
+      "Relevant cultures or imaging"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Compromised hand perfusion, deep-space infection, rapidly progressing soft-tissue infection or major burns; confirm specialist triage pathway."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "neurosurgery",
+   "name": "Neurosurgery",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (24 hours)",
+     "lines": [
+      "All requests: SD 2172 / 0457240142",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As above"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [intracranial lesion / head injury / spinal compression / hydrocephalus]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Event and symptom onset; neurological trajectory, seizure and trauma history.",
+      "Antiplatelet/anticoagulant exposure and last dose; relevant cancer and surgery history.",
+      "Baseline neurology and goals of care."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Serial GCS, pupils (try to do it without sedation if applicable)",
+      "Focal motor/sensory findings",
+      "Spinal/cauda equina assessment as indicated"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "CT/MRI images and reports",
+      "Coagulation, platelets",
+      "Relevant trauma details"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Falling GCS, anisocoria, new severe neurological deficit, suspected cord compression or acute intracranial haemorrhage."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "trauma-surgery",
+   "name": "Trauma Surgery",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0700-1530)",
+     "lines": [
+      "All Trauma Consults: SD 2875 / 0458406314",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Trauma Registrar > (If nil answer) On-call Trauma Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Trauma team advice regarding [multisystem injury / tertiary survey / injury disposition]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Mechanism, time of injury, prehospital interventions and injuries identified.",
+      "Anticoagulants, comorbidities and baseline function.",
+      "Resuscitation, transfusion, operative interventions and outstanding injuries."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Primary/secondary survey findings",
+      "Serial vital signs",
+      "Neurovascular and neurological status"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Trauma imaging",
+      "Blood products / Hb / coagulation",
+      "Lactate and physiology trends"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Haemodynamic instability, airway compromise, ongoing haemorrhage or occult major injury; activate current trauma pathway."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "cardiothoracic-surgery",
+   "name": "Cardiothoracic Surgery",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (24 hours)",
+     "lines": [
+      "All requests: SD 2889",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As above"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment for [cardiac surgery / thoracic surgery / postoperative complication] and advice on intervention, timing or transfer of care."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Working diagnosis, symptom onset, haemodynamic/respiratory stability and reason for surgical assessment.",
+      "Prior cardiac/thoracic operations, coronary or valvular disease, lung pathology; relevant surgeon and operative details.",
+      "Baseline function, frailty, comorbidities, anticoagulants/antiplatelets (last dose), fasting and management to date."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "HR/BP, perfusion and oxygen requirement",
+      "Cardiac/chest findings",
+      "Wounds, drains and output if postoperative"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "ECG",
+      "Echo/angiogram for cardiac indications",
+      "CT/CXR for thoracic indications",
+      "FBC, EUC, coagulation",
+      "Group and hold if indicated"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Suspected acute aortic syndrome, cardiac tamponade, major postoperative bleeding or haemodynamic/respiratory compromise: urgent senior and emergency escalation."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "obstetrics-gynaecology",
+   "name": "Obstetrics & Gynaecology",
+   "group": "surgical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (24 hours)",
+     "lines": [
+      "Birthing Unit/Obstetrics: 86636 / 86635",
+      "ED/Ward/Gynae Consults: 86637",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As above"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Review for [pregnancy complication / PV bleeding / pelvic pain / gynaecological emergency]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Gravidity/parity, gestation, LMP, antenatal scans and current pregnancy complications.",
+      "Bleeding quantity, pain, discharge, contractions, fetal movement if relevant.",
+      "Previous obstetric/gynaecological surgery, medications and anticoagulation."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Maternal obs - Notify if obstetric patient with BP > 140/90",
+      "Abdominal exam",
+      "Speculum only if indicated and appropriate"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Pregnancy test / beta-hCG",
+      "Hb",
+      "Urine MCS",
+      "Pelvic / obstetric ultrasound/CTAP"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Haemodynamic compromise, suspected ectopic pregnancy, major obstetric bleeding, eclampsia or fetal compromise."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "intensive-care",
+   "name": "Intensive Care",
+   "group": "critical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (24 hours)",
+     "lines": [
+      "Referrals/Emergencies: SD 2930 / 0428118052",
+      "ICU Pod 1 (Bed 1-11): SD 2812",
+      "ICU Pod 2 (Bed 12-21): SD 2900",
+      "ICU Pod 3 (Bed 52-61): SD 2902",
+      "ICU Pod 4 (Bed 42-51): SD 2906",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As Above"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Urgent assessment for [organ support / critical deterioration / ICU admission]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Lead with physiological problem and support needed: ventilation, vasopressors, RRT or intensive monitoring.",
+      "Course, last stable state, treatment given and response; time-sensitive source control.",
+      "Relevant comorbidities, baseline function, documented goals of care and senior team involvement."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Airway/breathing/circulation",
+      "GCS and perfusion",
+      "Current supports and trends"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "ABG / lactate",
+      "ECG",
+      "FBC, EUC",
+      "Imaging and cultures where relevant"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Critical deterioration: escalate to rapid response / code blue and responsible senior immediately; ICU consult is parallel, not sequential."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "anaesthetics-acute-pain-chronic-pain",
+   "name": "Anaesthetics / Acute Pain /Chronic Pain*",
+   "group": "critical",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (24 hours)",
+     "lines": [
+      "Duty Anaesthetist: SD 2927 / 49126",
+      "Acute Pain Service: SD 2884 / Call 83170 (Non-urgent)",
+      "Chronic Pain Service: 51352 / Switch",
+      "Obstetrics Anaesthetics: SD 2735",
+      "Someone should always be holding the Duty Anaesthetist phone, if nil response go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "As above"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Request [urgent anaesthetic assessment / procedural support / acute postoperative pain advice]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Procedure, urgency, fasting, airway history and prior anaesthetic problems.",
+      "Cardiorespiratory comorbidities, OSA, exercise tolerance, drugs including anticoagulants and diabetes agents.",
+      "Pain: acute/chronic, baseline opioids, PRNs in last 24 h, multimodal strategies and response."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Airway features / respiratory status",
+      "Vitals",
+      "Pain/sedation and opioid adverse effects"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Recent Hb / EUC",
+      "ECG when relevant",
+      "Medication chart",
+      "Procedure information"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Threatened airway, major perioperative instability, local anaesthetic toxicity or opioid-induced respiratory compromise."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": [
+    "*Note: Chronic Pain service is not part of the Anaesthetic Pain Service"
+   ]
+  },
+  {
+   "id": "psychiatry",
+   "name": "Psychiatry",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "Consult Liaison (Ward): 48945 / 49265",
+      "ED Consults: 49671",
+      "Psychogeriatrics: 50779",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Psychiatry Registrar > (if nil answer) On-call Psychiatry Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [suicide risk / acute behavioural disturbance / diagnostic or capacity concern]."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Presenting concerns, onset, psychiatric history and previous admission.",
+      "Current stressors, medications, substances, treatment response and collateral.",
+      "Risk to self/others, vulnerability, ability to engage and medical causes considered."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Mental state exam",
+      "Risk assessment",
+      "Physical status / delirium assessment"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Targeted medical investigations for reversible contributors",
+      "ECG / toxicology when indicated"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Immediate suicide/violence risk, severe behavioural disturbance or suspected medical delirium; enact local safety/emergency response."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "ophthalmology",
+   "name": "Ophthalmology",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "All requests: SD 2176",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Ophthalmology Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [acute visual loss / painful red eye / ocular trauma / postoperative complication] and urgency of specialist review."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Eye symptoms and duration of same, if largely different from baseline and timeframe of same",
+      "Important to ask about floaters, eye pain, blurry vision, loss of vision, N+V",
+      "If known to ophthalmologist or recently seen optometrist",
+      "If usually uses visual aids or receives intravitreal injections / eye drops",
+      "If known microvascular disease (e.g. DM) and control of same",
+      "Comorbidities especially hypertension, diabetes or cancer",
+      "Presence of immunosuppression predisposing to infections such as CMV which can compromise the eye",
+      "If immunodeficient - transplant patient, HIV etc"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Visual acuity - can use MDcalc Snellen chart to assess this (corrected/ pinhole)",
+      "Visual fields",
+      "Examination of pupils - if unequal or unresponsive",
+      "External/Slit Lamp findings with fluorescein stain (if indicated)",
+      "Eye pressures - use tonometer from ED to assess this",
+      "Presence/absence of RAPD"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Any previous ophthalmologist letters if relevant"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Concerns of raised ICP, unequal or unresponsive pupils, associated eye trauma, acute glaucoma with raised eye pressures, foreign body in eye"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "dermatology",
+   "name": "Dermatology",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "All requests: 48949",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Dermatology Registrar > (if nil answer) On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [rash]"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Onset, location, progression, symmetry of rash, aggravating/relieving factors, if ulceration present",
+      "Previously trialled treatments, changes in body products, occupational exposures and allergies",
+      "Living situation and contacts with same rash",
+      "Comorbidities, travel status, immunisation status",
+      "History of previous tropical visits / previous residence in foreign countries - exposure history essentially",
+      "Immunosuppression status and concurrent treatments (chemotherapy/immunotherapy especially relevant)",
+      "Involvement of mucosal areas (eyes, mouth) or genitalia (vulva, penis)",
+      "If known to dermatologist or not, previous dermatological diagnoses"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Ensure photos taken for dermatology to identify progression and assess lesions - ensure patient consent",
+      "Mucosal involvement must be examined",
+      "If rash is blanching or not, size of rash, evolvement and borders of said rash",
+      "Consider eye exam to exclude eye involvement - often systemic issue affecting skin also",
+      "Absence of presence of Nikolsky sign"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Bloods including eosinophils, WCC and CRP",
+      "Consider if autoimmune screen needed - often guided by dermatology"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Mucosal or genital involvement",
+      "Systemically unwell",
+      "Concerns of TENS/SJS/DRESS",
+      "Immunosuppressed patients with evolving rash"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "interventional-radiology-body-ir-and-neurointervention",
+   "name": "Interventional Radiology (Body IR and Neurointervention)",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours",
+     "lines": [
+      "Body IR (0700-1900): SD 2950 / 0475813842",
+      "Neurointervention (0700-1700): SD 2951 / 0476821415",
+      "If urgent or nil response, call through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "(Body IR) Switch > On-call Consultant",
+      "(Neurointervention) Switch > On call Neurointervention Registrar > If nil answer, On-call Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [suitability of procedure]"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Presenting complaint, relevant comorbidities and baseline function",
+      "Concurrent anticoagulation and antiplatelets and their indications",
+      "Previous IR procedures, previous thrombotic complications",
+      "Procedure requested, urgency of same, and overall goals of care",
+      "Clarify fasting status needed for procedure and position on list",
+      "Current forms of access - pIVC, TVC, femoral line etc",
+      "For consent purposes flag early if patient NESB and requires interpreter for IR consent"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Current access type and patency",
+      "Current haemodynamic status",
+      "Concurrent antihypertensives and anticoagulation",
+      "Current fasting status",
+      "If consulting NIR consider if recent neurological examination relevant",
+      "NHISS score and"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Relevant imaging - IR will usually require some form of imaging before procedure proceeds, most likely CT but in some cases will accept US, and for brain imaging sometimes may need MRI",
+      "Ensure recent G+H",
+      "Ensure INR/APTT - usually would like within 48 hours of procedure"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Haemodynamic instability following procedure +/- pain, bleeding, haematuria - many nerve blocks can consequently cause hypotension for hours following procedure so worth asking about this prior to procedure to anticipate issues after hours"
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "radiation-oncology",
+   "name": "Radiation Oncology",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0830-1700)",
+     "lines": [
+      "All requests: SD 2159 / 0457187272",
+      "If urgent or nil response, call through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "On Weekend: SD 2662 / 0458480565",
+      "OR",
+      "Switch > On-call Radiation Oncology Registrar > (if nil answer) On-call Radiation Oncologist"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "Nil"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assessment of [suitability for radiation oncology procedure]"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Previous radiation oncology contact - if known to radiation oncologist",
+      "Relevant oncological diagnosis, past treatments done and relevant complications, if palliative or curative intent",
+      "Area where radiation oncology is required",
+      "Performance status in terms of ECOG and nutrition status, family supports, if patient agreeable for RT",
+      "Current function and existent pain conditions - RT can exacerbate pain so baseline pain ideally well controlled prior",
+      "If RT is used to control bleeding then current anticoagulation and bleeding risk factors worth mentioning"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Current baseline performance status",
+      "Bleeding status prior to procedure and haemodynamic stability"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Imaging results must be available for radiation planning so ideally some sort of scan has been planned prior to consult"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Suspected malignant spinal cord compression, symptomatic intracranial mass effect or major tumour bleeding: urgent senior assessment and appropriate emergency pathways; contact relevant oncology/surgical teams early."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  },
+  {
+   "id": "hospital-in-the-home-hith-rpm-remote-patient-monitoring",
+   "name": "Hospital in the Home (HITH)/ RPM(Remote Patient Monitoring)",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-1630)",
+     "lines": [
+      "HITH Registrar: SD 2982",
+      "Liverpool HITH AMO: Switch",
+      "Fairfield Ambulatory Care*: Switch > Fairfield Hospital (Ambulatory Care RMO/Consultant)",
+      "Campbelltown/Bankstown: Switch > Ambulatory Care/HITH AMO",
+      "HITH CNC: SD 2764",
+      "If urgent or nil response, call through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Liverpool HITH Consultant",
+      "Unable to refer ward patient, however ED can refer afterhours"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "eMR > Ad-Hoc > Community > Triple III Hub Referral"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "Define the consult",
+     "kind": "define",
+     "items": [
+      "Assess suitability for hospital-level treatment at home, e.g. IV antibiotics, monitoring or early supported discharge, diuretics, drains, clexane to warfarin bridging, remote patient monitoring"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Before calling — key history and context",
+     "kind": "history",
+     "items": [
+      "Diagnosis, reason ongoing inpatient-level care is needed, current stability and treatment response.",
+      "Proposed treatment, duration, monitoring requirements, IV access (e.g. PICC line), source control and pending investigations.",
+      "For IV antibiotics frequency and duration will determine whether the patient needs just a PIVC or PICC line",
+      "IV Abx with TDS or more will require a 24 hour infusion and therefore require a PICC line (E.g. Tazocin 4.5g TDS will become Tazocin 13.5g 24 hour infusion)",
+      "Home address/catchment (?homeless, overseas visitor), patient agreement, mobility, cognition, supports, communication and ability to return if deterioration, Active IVDU"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Examination / bedside findings",
+     "kind": "exam",
+     "items": [
+      "Current observations and trend + relevant clinical exam",
+      "Functional status"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Results and information to have ready",
+     "kind": "results",
+     "items": [
+      "Relevant pathology (FBC, EUC, LFT, CMP, CRP)/microbiology and imaging",
+      "Medication plan and allergies",
+      "Follow-up plans and outstanding results (E.g. Surgical/Medical/Infectious Disease follow-up, LVH PIXI/FFH Amb Care F/U)"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Other things to organise",
+     "kind": "other",
+     "items": [
+      "Ensure scripts are sent to pharmacy early + medication is charted on eMR",
+      "Antibiotic infusors take 24 hours, Pharmacy needs to be notified ASAP",
+      "If a PICC Line is required, escalate to CVAS early",
+      "Ensure Triple III Hub referral done before patient transferred to HITH and Meds charted on eMR"
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent issues — escalate immediately",
+     "kind": "urgent",
+     "items": [
+      "Escalate immediately if haemodynamic instability. HITH patients who present to ED > Update HITH AMO. Do not discharge before HITH acceptance and handover."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": [
+    "*Some patients will be from the Fairfield Area and will require medical governance and follow-up with Fairfield Hospital Ambulatory Care Unit"
+   ]
+  },
+  {
+   "id": "drug-approvals",
+   "name": "Drug Approvals",
+   "group": "other",
+   "contacts": {
+    "inHours": {
+     "label": "In hours (0800-0800)",
+     "lines": [
+      "(Mon-Wed) Maurizio Stefani: SD 2794",
+      "(Thur-Sun) Jay Ramanathan: SD 2790",
+      "If urgent or nil response, go through switch"
+     ]
+    },
+    "afterHours": {
+     "label": "After hours",
+     "lines": [
+      "Switch > On-call Drug Approval Consultant"
+     ]
+    },
+    "pathway": {
+     "label": "eMR / pathway",
+     "lines": [
+      "IPU form (Intranet > NSW Medicines Formulary (bottom right) > Log in > IPU Application > Start IPU Application"
+     ]
+    },
+    "extra": []
+   },
+   "sections": [
+    {
+     "title": "When is an IPU approval needed?",
+     "kind": "other",
+     "items": [
+      "For hospital use or supply of a medicine outside NSW Medicines Formulary criteria, or an ARTG-listed medicine not on the formulary. Check formulary restrictions first. Some continuation of pre-admission medicines is exempt; discuss uncertain cases with Pharmacy",
+      "Before submitting — have the following ready",
+      "Patient identifiers, treating team/consultant, indication and clinical urgency (including required start date).",
+      "Generic medicine name; strength/formulation, route, dose, frequency, expected duration and inpatient/outpatient supply requirements.",
+      "Clinical justification: previous therapies and response, why formulary alternatives are unsuitable, and relevant patient factors (allergies, renal/hepatic function, interactions)- this is part of IPU form as well",
+      "Evidence of expected benefit and safety; monitoring plan, measurable treatment outcomes and comparative cost/funding details (liaise with Pharmacy)."
+     ],
+     "notes": []
+    },
+    {
+     "title": "How to apply",
+     "kind": "other",
+     "items": [
+      "The prescribing clinician submits an Individual Patient Use (IPU) application via the NSW Medicines Formulary online IPU module (instructions in table above). Obtain the required local endorser (e.g. Consultant/HoD) and supporting consultant input, and fill in the details. You will receive an approval via email, before sending a script to pharmacy"
+     ],
+     "notes": []
+    },
+    {
+     "title": "After approval",
+     "kind": "other",
+     "items": [
+      "Confirm the documented decision, approved indication/dose/duration and supply arrangements with Pharmacy. Record the approval and monitoring plan in the clinical notes; review treatment response and apply for renewal where required. You may need to send a paper script to pharmacy for some medications."
+     ],
+     "notes": []
+    },
+    {
+     "title": "Urgent / out-of-hours requests",
+     "kind": "other",
+     "items": [
+      "If a delay could cause significant harm, discuss immediately with the treating consultant, Pharmacy and Drug Approval Consultant for the urgent/out-of-session IPU process. Do not assume the routine submission provides immediate approval or medicine supply."
+     ],
+     "notes": []
+    }
+   ],
+   "notes": []
+  }
+ ],
+ "resources": [
+  "1. “Consults & Referrals” — Central Coast Local Health District JMO Central",
+  "2. Charlotte Durand. “Referral Cheat Sheet”, created for Sunshine Coast University Hospital interns, 2019,"
+ ],
+ "preamble": [],
+ "index": {
+  "Medical": [
+   "Cardiology",
+   "Respiratory",
+   "Gastroenterology",
+   "Renal",
+   "Endocrinology",
+   "Neurology / Stroke",
+   "Haematology",
+   "Infectious Diseases",
+   "Geriatric Medicine",
+   "Medical Oncology",
+   "Palliative Care",
+   "Immunology",
+   "Rheumatology",
+   "Acute Medicine/ General Medicine"
+  ],
+  "Surgical": [
+   "General Surgery / ASU",
+   "Trauma Surgery",
+   "Orthopaedics",
+   "Urology",
+   "ENT",
+   "Vascular Surgery",
+   "Plastic Surgery",
+   "Neurosurgery",
+   "Cardiothoracic",
+   "Obstetrics & Gynaecology"
+  ],
+  "Critical care / other": [
+   "Intensive Care",
+   "Anaesthetics / Acute Pain / Chronic Pain",
+   "Psychiatry",
+   "Ophthalmology",
+   "Dermatology",
+   "Interventional Radiology (Body IR and Neurointervention)",
+   "Radiation Oncology",
+   "Hospital in the Home (HITH)/ Remote Patient Monitoring (RPM)",
+   "Drug Approvals"
+  ]
+ }
+}
