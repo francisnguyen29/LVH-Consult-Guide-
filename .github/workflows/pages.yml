@@ -28,18 +28,28 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Is there a guide yet?
+        id: have
+        run: |
+          if [ -f data/guide.json ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No data/guide.json yet. Nothing to publish until the Weekly sync has run once."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.have.outputs.ok == 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r converter/requirements.txt
+      - if: steps.have.outputs.ok == 'true'
+        run: pip install -r converter/requirements.txt
       - name: Build and leak-check the site
+        if: steps.have.outputs.ok == 'true'
         run: |
-          [ -f data/guide.json ] || { echo "No data/guide.json yet: run the Weekly sync first."; exit 1; }
           ./scripts/build.sh data/guide.json
           python converter/guards.py data/guide.json --site _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - if: steps.have.outputs.ok == 'true'
+        uses: actions/configure-pages@v5
+      - if: steps.have.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
+        if: steps.have.outputs.ok == 'true'
         uses: actions/deploy-pages@v4
