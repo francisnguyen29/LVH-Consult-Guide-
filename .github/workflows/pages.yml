@@ -1,0 +1,45 @@
+name: Publish site changes
+
+# Redeploys when someone edits the site itself (site/, scripts/) on main.
+# Guide content changes are published by the weekly sync instead.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/build.sh", "converter/redactions.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+env:
+  REDACTIONS_YML: ${{ secrets.REDACTIONS_YML }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r converter/requirements.txt
+      - name: Build and leak-check the site
+        run: |
+          [ -f data/guide.json ] || { echo "No data/guide.json yet: run the Weekly sync first."; exit 1; }
+          ./scripts/build.sh data/guide.json
+          python converter/guards.py data/guide.json --site _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

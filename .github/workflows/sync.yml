@@ -1,0 +1,167 @@
+name: Weekly sync
+
+# Copies the guide from Google Drive, converts it, checks it, and publishes
+# it only if every check passes. If anything fails, the live site is left
+# as it is and a "Sync failed" issue is opened (GitHub also emails the owner).
+on:
+  schedule:
+    - cron: "0 19 * * 0"   # Monday 06:00 Sydney in summer (AEDT), 05:00 in winter (AEST)
+  workflow_dispatch:
+    inputs:
+      allow_big_drop:
+        description: "Allow more than 3 specialties to disappear (tick only if the guide really removed them)"
+        type: boolean
+        default: false
+      force_deploy:
+        description: "Redeploy the site even if the guide has not changed (e.g. after editing site files)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+env:
+  # Private name -> role list (same format as converter/redactions.yml).
+  REDACTIONS_YML: ${{ secrets.REDACTIONS_YML }}
+  # The guide's Drive file. Override with a repository variable if it moves.
+  GDRIVE_FILE_ID: ${{ vars.GDRIVE_FILE_ID || '1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756' }}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.summary.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r converter/requirements.txt -r scripts/requirements-sync.txt
+
+      - name: Download the guide from Drive
+        env:
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+        run: |
+          set -o pipefail
+          echo "Could not download the guide from Google Drive" > "$RUNNER_TEMP/reason.txt"
+          # The .docx goes to the runner's temp folder and is never committed.
+          python scripts/download.py "$RUNNER_TEMP/guide.docx" > "$RUNNER_TEMP/modified.txt"
+
+      - name: Convert
+        run: |
+          if [ -z "$REDACTIONS_YML" ]; then
+            echo "The REDACTIONS_YML secret (names to hide) is missing" > "$RUNNER_TEMP/reason.txt"; exit 1
+          fi
+          echo "The converter could not read the guide" > "$RUNNER_TEMP/reason.txt"
+          python converter/convert.py "$RUNNER_TEMP/guide.docx" "$RUNNER_TEMP/guide.json" \
+            --modified "$(cat "$RUNNER_TEMP/modified.txt")"
+
+      - name: Check (guards + leak check on the built site)
+        run: |
+          set -o pipefail
+          echo "The checks could not run (see the run log)" > "$RUNNER_TEMP/reason.txt"
+          ./scripts/build.sh "$RUNNER_TEMP/guide.json"
+          prev=""
+          [ -f data/guide.json ] && prev="--previous data/guide.json"
+          drop=""
+          [ "${{ inputs.allow_big_drop }}" = "true" ] && drop="--allow-big-drop"
+          python converter/guards.py "$RUNNER_TEMP/guide.json" $prev --site _site $drop | tee "$RUNNER_TEMP/guards.txt"
+          rm -f "$RUNNER_TEMP/reason.txt"
+
+      - name: What changed?
+        id: summary
+        run: |
+          python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" > "$RUNNER_TEMP/summary.txt"
+          cat "$RUNNER_TEMP/summary.txt"
+          if grep -qx NO_CHANGE "$RUNNER_TEMP/summary.txt"; then
+            echo "changed=${{ inputs.force_deploy == true }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit the new guide
+        if: steps.summary.outputs.changed == 'true'
+        run: |
+          if grep -qx NO_CHANGE "$RUNNER_TEMP/summary.txt"; then exit 0; fi   # forced redeploy only
+          python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" --changelog CHANGELOG.md > /dev/null
+          cp "$RUNNER_TEMP/guide.json" data/guide.json
+          git config user.name "consult-guide-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/guide.json CHANGELOG.md
+          { echo "Sync guide ($(cut -c1-10 "$RUNNER_TEMP/modified.txt"))"; echo; cat "$RUNNER_TEMP/summary.txt"; } > "$RUNNER_TEMP/msg.txt"
+          git commit -F "$RUNNER_TEMP/msg.txt"
+          git push
+
+      - name: Close any open "Sync failed" issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label sync-failed --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "The sync on $(date -u +%F) passed all checks, so this is resolved."
+          done
+
+      - name: Open or update a "Sync failed" issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reason="$(grep -m1 '^GUARD FAILED:' "$RUNNER_TEMP/guards.txt" 2>/dev/null | sed 's/^GUARD FAILED: //')"
+          [ -z "$reason" ] && reason="$(cat "$RUNNER_TEMP/reason.txt" 2>/dev/null)"
+          [ -z "$reason" ] && reason="unexpected error (see the run log)"
+          title="Sync failed: ${reason:0:180}"
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          {
+            echo "The weekly sync did **not** publish. The live site still shows the last good version."
+            echo
+            echo "**Run:** $run_url"
+            echo
+            if [ -s "$RUNNER_TEMP/guards.txt" ]; then echo '```'; cat "$RUNNER_TEMP/guards.txt"; echo '```'; fi
+            echo
+            echo "See HANDOVER.md, section \"When a sync fails\", for what each message means."
+          } > "$RUNNER_TEMP/issue.md"
+          gh label create sync-failed --color B42318 --description "Weekly sync did not publish" 2>/dev/null || true
+          existing="$(gh issue list --label sync-failed --state open --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --title "$title"
+            gh issue comment "$existing" --body-file "$RUNNER_TEMP/issue.md"
+          else
+            gh issue create --title "$title" --label sync-failed --body-file "$RUNNER_TEMP/issue.md"
+          fi
+
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # includes the commit just pushed by the sync job
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r converter/requirements.txt
+      - name: Build and leak-check the site
+        run: |
+          ./scripts/build.sh data/guide.json
+          python converter/guards.py data/guide.json --site _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

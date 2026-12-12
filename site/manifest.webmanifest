@@ -1,0 +1,15 @@
+{
+  "name": "LVH Consult Guide",
+  "short_name": "Consult Guide",
+  "description": "Unofficial guide for Liverpool Hospital JMOs: who to call, and what to have ready.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#10335A",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

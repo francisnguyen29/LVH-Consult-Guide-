@@ -1,0 +1,32 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r converter/requirements.txt
+      - name: Converter tests (synthetic .docx only)
+        run: python -m pytest converter/tests -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Phone-link rule matches in the browser
+        run: node --test tests/tel.test.js
+      - name: No .docx committed
+        run: |
+          if git ls-files | grep -iE '\.docx$'; then echo "A .docx is committed. Remove it."; exit 1; fi
+      - name: Leak check on committed data and site
+        run: |
+          if [ -f data/guide.json ]; then
+            ./scripts/build.sh data/guide.json
+            python converter/guards.py data/guide.json --site _site
+          fi

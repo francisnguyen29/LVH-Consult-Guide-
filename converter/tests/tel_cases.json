@@ -1,0 +1,13 @@
+[
+  {"line": "Birthing Unit/Obstetrics: 86636 / 86635", "tels": ["tel:0287386636", "tel:0287386635"]},
+  {"line": "Admissions Medical Registrar SD 89041 (Pager: 49102)", "tels": ["tel:0287389041"]},
+  {"line": "Acute Pain Service: SD 2884 / Call 83170 (Non-urgent)", "tels": ["tel:0287383170"]},
+  {"line": "Direct: 87386636", "tels": ["tel:0287386636"]},
+  {"line": "Ward Consults: 49459", "tels": []},
+  {"line": "ED Consults: 50357", "tels": []},
+  {"line": "All requests: SD 2171", "tels": []},
+  {"line": "Stroke Call*: 2222", "tels": []},
+  {"line": "In hours (0800-1700)", "tels": []},
+  {"line": "Ext 869999 is six digits", "tels": []},
+  {"line": "Switch > On-call Registrar", "tels": []}
+]

@@ -1,0 +1,9 @@
+_site/
+__pycache__/
+.pytest_cache/
+*.docx
+*.pyc
+.DS_Store
+# Service-account keys must never be committed
+*service-account*.json
+*-sa.json

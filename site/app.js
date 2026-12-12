@@ -1,0 +1,428 @@
+/* LVH Consult Guide: the whole app. Plain JavaScript, no framework, no build.
+ *
+ * Screens (hash routes, so one cached page works offline):
+ *   #/            home (also #/g/medical, #/g/surgical, #/g/other)
+ *   #/s/<id>      a specialty
+ *   #/refer       How to refer
+ *   #/about       About + install instructions
+ *
+ * All guide text comes from data/guide.json and is inserted as text, never
+ * as HTML. Checklist ticks are kept in memory only and reset on leaving.
+ */
+(function () {
+  "use strict";
+
+  var CFG = window.APP_CONFIG || {};
+  var DISCLAIMER = "Unofficial guide for Liverpool Hospital JMOs. Not endorsed by SWSLHD or NSW Health. " +
+    "Content comes from the JMO Specialty Consult & Referral Guide and updates weekly; it may be out of date. " +
+    "Always follow local policy and senior advice. For an unwell patient, call a MET (2222).";
+  var GROUP_LABEL = { medical: "Medical", surgical: "Surgical", critical: "Critical care", other: "Other" };
+  var TABS = [["medical", "Medical"], ["surgical", "Surgical"], ["other", "Other"]];
+
+  var app = document.getElementById("app");
+  var guide = null;
+  var state = { tab: "medical", query: "" };
+
+  /* ---------- tiny DOM helper ---------- */
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) {
+      for (var k in attrs) {
+        var v = attrs[k];
+        if (v == null || v === false) continue;
+        if (k === "class") el.className = v;
+        else if (k === "text") el.textContent = v;
+        else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+    }
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  }
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function icon(name, size, color) {
+    var paths = {
+      search: ["M20 20l-3.5-3.5", "circle:11,11,7"],
+      warn: ["M12 3l10 18H2z", "M12 10v5", "M12 18h.01"],
+      back: ["M15 18l-6-6 6-6"],
+      chevron: ["M6 9l6 6 6-6"],
+      phone: ["M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"],
+      external: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
+      book: ["M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z", "M4 21V5"],
+    }[name];
+    var s = document.createElementNS(SVGNS, "svg");
+    s.setAttribute("width", size || 18); s.setAttribute("height", size || 18);
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none");
+    s.setAttribute("stroke", color || "currentColor"); s.setAttribute("stroke-width", "2");
+    s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true"); s.setAttribute("focusable", "false");
+    paths.forEach(function (d) {
+      var el;
+      if (d.indexOf("circle:") === 0) {
+        var c = d.slice(7).split(",");
+        el = document.createElementNS(SVGNS, "circle");
+        el.setAttribute("cx", c[0]); el.setAttribute("cy", c[1]); el.setAttribute("r", c[2]);
+      } else {
+        el = document.createElementNS(SVGNS, "path"); el.setAttribute("d", d);
+      }
+      s.appendChild(el);
+    });
+    return s;
+  }
+
+  /* ---------- phone numbers (rule lives in tel.js) ---------- */
+  var splitLine = window.ConsultTel.splitLine;
+  function richText(line) {
+    return splitLine(line).map(function (p) {
+      if (!p.tel) return p.text;
+      var pretty = "(02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+      return h("a", { class: "tel", href: p.tel, "aria-label": "Call " + p.text + ", dials " + pretty }, icon("phone", 14), p.text);
+    });
+  }
+  // "Ward Consults: 49459" -> label + value, when the value looks like a number or route.
+  function contactLine(line) {
+    var i = line.lastIndexOf(": ");
+    if (i > 0 && i < line.length - 2) {
+      var label = line.slice(0, i), val = line.slice(i + 2);
+      if (/[0-9]/.test(val) && val.length <= 28 && !/[0-9]{4,}/.test(label)) {
+        return h("div", { class: "cline" }, h("span", { class: "lbl" }, label), h("span", { class: "val" }, richText(val)));
+      }
+    }
+    return h("div", { class: "cline full" }, richText(line));
+  }
+
+  /* ---------- helpers ---------- */
+  function fmtDate(iso) {
+    if (!iso) return "unknown";
+    var d = new Date(iso);
+    if (isNaN(d)) return iso;
+    return d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Sydney" });
+  }
+  function tabFor(group) { return group === "surgical" || group === "medical" ? group : "other"; }
+  function byKind(s, kind) { return s.sections.filter(function (x) { return x.kind === kind; }); }
+  function isStandard(s) { return byKind(s, "define").length > 0 || byKind(s, "urgent").length > 0; }
+  function bullets(items, cls) {
+    return h("ul", { class: cls || "bullets" }, items.map(function (t) { return h("li", null, richText(t)); }));
+  }
+  function notes(list) {
+    return (list || []).map(function (t) { return h("p", { class: "note" }, richText(t)); });
+  }
+  function correctionLink(subject) {
+    var url = CFG.FEEDBACK_URL || "#";
+    if (/github\.com\/.+\/issues\/new/.test(url) && subject) url += encodeURIComponent(subject);
+    return h("a", { href: url, target: "_blank", rel: "noopener" }, "Report a correction");
+  }
+  function header(opts) {
+    return h("header", { class: "top" }, h("div", { class: "top-in" },
+      opts.back ? h("a", { class: "back", href: opts.back }, icon("back", 16), opts.backText || "All specialties") : null,
+      opts.label ? h("span", { class: "group-label" }, opts.label) : null,
+      h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title),
+      opts.sub ? h("p", { class: "sub" }, opts.sub) : null,
+      opts.extra || null));
+  }
+  function footer(subject) {
+    return h("footer", { class: "foot" },
+      h("p", null, DISCLAIMER),
+      h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
+      h("div", { class: "links" }, correctionLink(subject), h("a", { href: "#/about" }, "About this guide")));
+  }
+  function render(nodes, focusTitle) {
+    app.textContent = "";
+    add(app, nodes);
+    if (focusTitle) {
+      var t = document.getElementById("page-title");
+      if (t) t.focus({ preventScroll: true });
+    }
+  }
+
+  /* ---------- search ---------- */
+  var index = [];
+  function buildIndex() {
+    index = guide.specialties.map(function (s) {
+      var texts = [];
+      ["inHours", "afterHours", "pathway"].forEach(function (k) {
+        var c = s.contacts[k]; if (c) texts = texts.concat(c.lines);
+      });
+      (s.contacts.extra || []).forEach(function (c) { texts = texts.concat(c.lines); });
+      s.sections.forEach(function (sec) { texts.push(sec.title); texts = texts.concat(sec.items, sec.notes || []); });
+      texts = texts.concat(s.notes || []);
+      return { s: s, name: s.name.toLowerCase(), texts: texts };
+    });
+  }
+  function search(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return [];
+    var words = q.split(/\s+/);
+    var out = [];
+    index.forEach(function (e) {
+      if (e.name.indexOf(q) !== -1) { out.push({ s: e.s, score: e.name.indexOf(q) === 0 ? 0 : 1 }); return; }
+      var hit = null;
+      for (var i = 0; i < e.texts.length; i++) {
+        if (e.texts[i].toLowerCase().indexOf(q) !== -1) { hit = e.texts[i]; break; }
+      }
+      if (!hit && words.length > 1) {
+        var all = e.texts.join(" \n ").toLowerCase() + " " + e.name;
+        if (words.every(function (w) { return all.indexOf(w) !== -1; })) {
+          hit = e.texts.filter(function (t) { return t.toLowerCase().indexOf(words[0]) !== -1; })[0] || "";
+        }
+      }
+      if (hit !== null) out.push({ s: e.s, score: 2, snippet: hit });
+    });
+    out.sort(function (a, b) { return a.score - b.score; });
+    return out;
+  }
+  function snippetNode(text, q) {
+    if (!text) return null;
+    var low = text.toLowerCase(), i = low.indexOf(q.trim().toLowerCase().split(/\s+/)[0]);
+    var start = Math.max(0, i - 40), end = Math.min(text.length, i + 80);
+    var pre = (start > 0 ? "…" : "") + text.slice(start, i);
+    var len = q.trim().split(/\s+/)[0].length;
+    if (i < 0) return h("span", null, text.slice(0, 110) + (text.length > 110 ? "…" : ""));
+    return h("span", null, pre, h("mark", null, text.slice(i, i + len)), text.slice(i + len, end) + (end < text.length ? "…" : ""));
+  }
+
+  /* ---------- screens ---------- */
+  function homeScreen(tab) {
+    if (tab) state.tab = tab;
+    var input = h("input", {
+      type: "search", id: "q", value: state.query, autocomplete: "off", enterkeyhint: "search",
+      "aria-label": "Search specialties or problems", placeholder: "Specialty or problem, e.g. chest pain",
+    });
+    var body = h("div");
+    function draw() {
+      body.textContent = "";
+      if (state.query.trim()) {
+        var res = search(state.query);
+        if (!res.length) {
+          add(body, h("p", { class: "empty", role: "status" }, "No matches for “" + state.query.trim() + "”. Try a specialty name or a word like ‘PICC’."));
+          return;
+        }
+        add(body, h("p", { class: "section-title", role: "status" }, res.length + (res.length === 1 ? " match" : " matches")));
+        add(body, h("ul", { class: "results" }, res.map(function (r) {
+          return h("li", null, h("a", { href: "#/s/" + r.s.id },
+            h("strong", null, r.s.name), snippetNode(r.snippet, state.query) || h("span", null, GROUP_LABEL[r.s.group])));
+        })));
+        return;
+      }
+      var tabs = h("div", { class: "tabs", role: "tablist", "aria-label": "Specialty groups" }, TABS.map(function (t) {
+        var sel = state.tab === t[0];
+        return h("button", {
+          role: "tab", id: "tab-" + t[0], "aria-selected": sel ? "true" : "false", "aria-controls": "panel",
+          tabindex: sel ? "0" : "-1", type: "button",
+          onclick: function () { selectTab(t[0], true); },
+          onkeydown: function (e) {
+            var i = TABS.findIndex(function (x) { return x[0] === state.tab; });
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+              e.preventDefault();
+              selectTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length][0], true);
+            }
+          },
+        }, t[1]);
+      }));
+      var list = guide.specialties.filter(function (s) { return tabFor(s.group) === state.tab; });
+      var grid = h("ul", { class: "grid", id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + state.tab },
+        list.map(function (s) { return h("li", null, h("a", { href: "#/s/" + s.id }, s.name)); }));
+      add(body, [tabs, grid]);
+    }
+    function selectTab(t, focus) {
+      state.tab = t;
+      history.replaceState(null, "", "#/g/" + t);
+      draw();
+      if (focus) { var b = document.getElementById("tab-" + t); if (b) b.focus(); }
+    }
+    input.addEventListener("input", function () { state.query = input.value; draw(); });
+
+    var searchBox = h("label", { class: "search" }, icon("search", 18, "#5B6B7D"), input);
+    render([
+      header({ title: "LVH Consult Guide", sub: "Who to call, and what to have ready", extra: searchBox }),
+      h("main", { class: "wrap", id: "main" },
+        h("div", { class: "met", role: "note" }, icon("warn", 22, "#B42318"),
+          h("span", null, h("strong", null, "Unwell patient? MET call 2222."), h("br"), "A referral never replaces resuscitation.")),
+        h("nav", { class: "tiles", "aria-label": "Shortcuts" },
+          h("a", { class: "tile", href: "#/refer" }, h("strong", null, "How to refer"), h("span", null, "ISBAR + close the loop")),
+          h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
+            h("strong", null, "Phone numbers", icon("external", 14)), h("span", null, "Opens lvhjmo.org"))),
+        body,
+        footer("")),
+    ]);
+    draw();
+  }
+
+  function specialtyScreen(id) {
+    var s = guide.specialties.find(function (x) { return x.id === id; });
+    if (!s) return notFound();
+    var c = s.contacts;
+    var ticks = 0;
+
+    function contactBlock(entry, title, cls) {
+      if (!entry || !entry.lines.length) return null;
+      var hours = null;
+      if (entry.label && entry.label.toLowerCase().indexOf(title.toLowerCase()) === 0) {
+        hours = entry.label.slice(title.length).trim().replace(/^\((.*)\)$/, "$1");
+      }
+      return h("div", { class: "block " + (cls || "") },
+        h("div", { class: "card-head" }, h("h2", null, title), hours ? h("span", { class: "hours" }, hours) : null),
+        h("div", { style: "display:flex;flex-direction:column;gap:4px;margin-top:6px" }, entry.lines.map(contactLine)));
+    }
+
+    var blocks = [
+      contactBlock(c.inHours, "In hours"),
+      contactBlock(c.afterHours, "After hours"),
+    ].concat((c.extra || []).map(function (e) { return contactBlock(e, e.label || "Other"); }));
+    blocks.push(contactBlock(c.pathway, "eMR / pathway", "pathway"));
+
+    var parts = [h("section", { class: "card contacts", "aria-label": "Who to call" }, blocks)];
+    if (s.notes && s.notes.length) parts.push(h("div", { class: "pad" }, notes(s.notes)));
+
+    if (isStandard(s)) {
+      var urgent = byKind(s, "urgent");
+      parts.push(h("section", { class: "card urgent", "aria-labelledby": "urgent-h" },
+        h("h2", { id: "urgent-h" }, icon("warn", 18, "#B42318"), "Escalate immediately (MET 2222 if unstable)"),
+        urgent.map(function (u) { return [bullets(u.items), notes(u.notes)]; })));
+
+      var define = byKind(s, "define");
+      parts.push(h("section", { class: "card define", "aria-labelledby": "def-h" },
+        h("h2", { id: "def-h" }, "Your question in one sentence"),
+        define.map(function (d) { return [d.items.map(function (t) { return h("p", null, richText(t)); }), notes(d.notes)]; })));
+
+      var checkSecs = byKind(s, "results").concat(byKind(s, "exam"));
+      var total = checkSecs.reduce(function (n, x) { return n + x.items.length; }, 0);
+      var counter = h("span", { class: "small", "aria-live": "polite" }, "0 of " + total + " ticked");
+      var n = 0;
+      parts.push(h("section", { class: "card", "aria-labelledby": "chk-h" },
+        h("div", { class: "card-head" }, h("h2", { id: "chk-h" }, "Have ready before you call"), counter),
+        checkSecs.map(function (sec) {
+          return [h("p", { class: "subhead" }, sec.title),
+            h("div", { class: "check" }, sec.items.map(function (t) {
+              var idc = "c" + (n++);
+              var box = h("input", { type: "checkbox", id: idc, onchange: function (e) {
+                ticks += e.target.checked ? 1 : -1;
+                counter.textContent = ticks + " of " + total + " ticked";
+              } });
+              return h("label", { for: idc }, box, h("span", null, richText(t)));
+            })),
+            notes(sec.notes)];
+        })));
+
+      var history_ = byKind(s, "history");
+      var extras = s.sections.filter(function (x) { return x.kind === "other"; });
+      history_.concat(extras).forEach(function (sec, i) {
+        parts.push(h("details", { class: "card" },
+          h("summary", null, h("span", null, sec.kind === "history" ? "Key history and context" : sec.title), icon("chevron", 18)),
+          h("div", null, bullets(sec.items), notes(sec.notes))));
+      });
+    } else {
+      // Differently shaped entries (e.g. Drug Approvals): show every section as written.
+      s.sections.forEach(function (sec) {
+        parts.push(h("section", { class: "card" }, h("h2", null, sec.title), bullets(sec.items), notes(sec.notes)));
+      });
+    }
+
+    render([
+      header({ back: "#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
+      h("main", { class: "wrap", id: "main" }, parts, footer(s.name)),
+    ], true);
+    document.title = s.name + " · LVH Consult Guide";
+  }
+
+  function referScreen() {
+    var r = guide.howToRefer;
+    var parts = [];
+    r.sections.forEach(function (sec) {
+      var low = sec.title.toLowerCase();
+      if (sec.kind === "isbar") {
+        parts.push(h("h2", { class: "section-title" }, sec.title));
+        parts.push(h("ol", { class: "isbar" }, r.isbar.map(function (row) {
+          return h("li", null, h("span", { class: "letter", "aria-hidden": "true" }, row.letter),
+            h("div", { class: "txt" }, h("strong", null, row.label + ". "),
+              row.lines.map(function (l, i) { return i === 0 ? l : [h("br"), l]; })));
+        })));
+        if (sec.items.length) parts.push(h("section", { class: "card" }, bullets(sec.items)));
+      } else if (low.indexOf("close the loop") === 0) {
+        parts.push(h("section", { class: "card", "aria-labelledby": "ctl" },
+          h("h2", { id: "ctl" }, sec.title),
+          h("div", { class: "check" }, sec.items.map(function (t, i) {
+            return h("label", { for: "l" + i }, h("input", { type: "checkbox", id: "l" + i }), h("span", null, t));
+          }))));
+      } else if (low.indexOf("urgent") === 0) {
+        parts.push(h("section", { class: "card urgent" }, h("h2", null, icon("warn", 18, "#B42318"), sec.title), bullets(sec.items)));
+      } else {
+        parts.push(h("section", { class: "card" }, h("h2", null, sec.title), bullets(sec.items)));
+      }
+    });
+    render([
+      header({ back: "#/", title: "How to refer", sub: "ISBAR, closing the loop, and urgent versus routine" }),
+      h("main", { class: "wrap", id: "main" }, parts, footer("How to refer")),
+    ], true);
+    document.title = "How to refer · LVH Consult Guide";
+  }
+
+  function aboutScreen() {
+    render([
+      header({ back: "#/", backText: "Home", title: "About this guide" }),
+      h("main", { class: "wrap", id: "main" },
+        h("section", { class: "card prose" },
+          h("h2", null, "What this is"),
+          h("p", { style: "margin-top:8px" }, "A phone-friendly version of the JMO Specialty Consult & Referral Guide for Liverpool Hospital: who to call for each specialty, the eMR pathway, what to have ready, and when to escalate. For general phone numbers, use ",
+            h("a", { href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" }, "lvhjmo.org"), "."),
+          h("p", null, DISCLAIMER)),
+        h("section", { class: "card prose" },
+          h("h2", null, "How it updates"),
+          h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, removes personal mobile numbers and names, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
+          h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
+          h("p", null, "Numbers starting with 8 can be tapped to call (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
+        h("section", { class: "card prose" },
+          h("h2", null, "Add to your home screen"),
+          h("p", { style: "margin-top:8px" }, "Once added, the guide opens like an app and works with no signal."),
+          h("ul", null,
+            h("li", null, h("strong", null, "iPhone (Safari): "), "tap Share, then Add to Home Screen."),
+            h("li", null, h("strong", null, "Android (Chrome): "), "tap the ⋮ menu, then Install app (or Add to Home screen)."))),
+        guide.resources && guide.resources.length ? h("section", { class: "card prose" },
+          h("h2", null, "Resources"),
+          h("p", { class: "small", style: "margin-top:4px" }, "As listed in the guide."),
+          h("ul", { class: "plain" }, guide.resources.map(function (t) { return h("li", null, t); }))) : null,
+        footer("")),
+    ], true);
+    document.title = "About · LVH Consult Guide";
+  }
+
+  function notFound() {
+    render([header({ back: "#/", title: "Not found" }),
+      h("main", { class: "wrap" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "#/" }, "Go to all specialties")))], true);
+  }
+
+  /* ---------- router ---------- */
+  function route() {
+    var hash = location.hash || "#/";
+    var m;
+    if (!guide) return;
+    if ((m = hash.match(/^#\/s\/(.+)$/))) specialtyScreen(decodeURIComponent(m[1]));
+    else if (hash === "#/refer") referScreen();
+    else if (hash === "#/about") aboutScreen();
+    else if ((m = hash.match(/^#\/g\/(medical|surgical|other)$/))) { document.title = "LVH Consult Guide"; homeScreen(m[1]); }
+    else { document.title = "LVH Consult Guide"; homeScreen(); }
+    if (!/^#\/(g\/)?$/.test(hash) && hash !== "#/" && hash.indexOf("#/g/") !== 0) window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- start ---------- */
+  render(h("p", { class: "loading" }, "Loading the guide…"));
+  fetch("data/guide.json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (data) { guide = data; buildIndex(); route(); })
+    .catch(function () {
+      render(h("div", { class: "pad" }, h("p", { class: "loading" },
+        "The guide couldn’t be loaded. Check your connection and try again. Once it has loaded once, it works offline.")));
+    });
+
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+
+})();
