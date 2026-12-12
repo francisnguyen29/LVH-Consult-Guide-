@@ -65,35 +65,24 @@ good version. GitHub emails the repository owner and opens an issue titled
 | still listed in the Specialty index | A specialty vanished but is still in your index | Usually its heading style was lost: make it Heading 1 again |
 | size changed … more than ±40% | The content changed a lot in one go | Check the document; if it's intended, ask the maintainer to run it once with the check relaxed |
 | Leak check | A listed name got through | Tell the maintainer; for a new name, add it to the private list (step 5) |
-| The REDACTIONS_YML secret … is missing | The private list of names to hide is not set | Add it (step 5) |
 
 After you fix the document, run the sync by hand (step 3). When it passes, the issue
 closes itself.
 
-## 5. Hide a name
+## 5. Hiding a name (optional, not used today)
 
-The names to hide are kept in a private list (a GitHub *secret*), so they never appear in the
-public code. A secret can be replaced but not viewed, so **keep your master copy of the list in
-a private place** (e.g. a private note or a private Drive doc).
-
-The list looks like this (spacing matters):
+Names in the guide are shown on the site as written. If you ever want a name replaced by a
+role, add a GitHub *secret* called `REDACTIONS_YML` (**Settings → Secrets and variables →
+Actions → New repository secret**) containing a list like this (spacing matters):
 
 ```yaml
 names:
   - name: Firstname Lastname
-    role: Drug Approvals Consultant (Mon–Wed)
-  - name: Another Person
     role: The role to show instead
 ```
 
-To change it:
-
-1. On GitHub: **Settings → Secrets and variables → Actions → Secrets → `REDACTIONS_YML` → Update**.
-2. Paste the **whole** list (with your change), and click **Update secret**.
-3. Run the sync by hand (step 3).
-
-If the secret is missing, the sync stops and opens a "Sync failed" issue instead of
-publishing.
+Then run the sync by hand (step 3). From then on the sync also refuses to publish if a listed
+name gets through. A secret can be replaced but not viewed, so keep your own copy of the list.
 
 ## 6. Settings you may need
 
@@ -103,7 +92,7 @@ publishing.
 - **"Report a correction" link**: `site/config.js`, `FEEDBACK_URL`. A Google Form you own
   is a good choice.
 - **The robot's key**: Settings → Secrets and variables → Actions → *Secrets* → `GDRIVE_SA_JSON`.
-- **Names to hide**: the secret `REDACTIONS_YML` (step 5).
+- **Names to hide (optional)**: the secret `REDACTIONS_YML` (step 5).
 
 ## 7. Take ownership of the repository
 

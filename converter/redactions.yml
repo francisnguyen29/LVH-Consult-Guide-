@@ -1,12 +1,9 @@
-# Names to replace with a role on the public site.
+# Optional: names to replace with a role on the public site.
+# Not used today: names in the guide are shown as written.
 #
-# IMPORTANT: this file is public. Do NOT put real people's names here, or they
-# end up in the public repository (and its history) forever.
-#
-# Real names go in the repository secret REDACTIONS_YML, in exactly this
-# format (Settings > Secrets and variables > Actions > REDACTIONS_YML).
-# The converter combines this file with that secret. The weekly sync refuses to
-# publish if any listed name is still present after conversion.
+# Entries can go here or in the repository secret REDACTIONS_YML (same format);
+# the converter combines both. Once a name is listed, the weekly sync refuses to
+# publish if it is still present after conversion.
 #
 # Format:
 #   names:

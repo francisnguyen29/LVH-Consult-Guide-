@@ -28,7 +28,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Private name -> role list (same format as converter/redactions.yml).
+  # Optional: names to replace with a role (same format as converter/redactions.yml).
+  # Not set today: names in the guide are shown as written.
   REDACTIONS_YML: ${{ secrets.REDACTIONS_YML }}
   # The guide's Drive file. Override with a repository variable if it moves.
   GDRIVE_FILE_ID: ${{ vars.GDRIVE_FILE_ID || '1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756' }}
@@ -60,9 +61,6 @@ jobs:
 
       - name: Convert
         run: |
-          if [ -z "$REDACTIONS_YML" ]; then
-            echo "The REDACTIONS_YML secret (names to hide) is missing" > "$RUNNER_TEMP/reason.txt"; exit 1
-          fi
           echo "The converter could not read the guide" > "$RUNNER_TEMP/reason.txt"
           python converter/convert.py "$RUNNER_TEMP/guide.docx" "$RUNNER_TEMP/guide.json" \
             --modified "$(cat "$RUNNER_TEMP/modified.txt")"

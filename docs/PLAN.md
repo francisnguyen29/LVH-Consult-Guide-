@@ -24,7 +24,7 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
    - `convert.py`: walks `document.element.body` in order (paragraphs + tables), driven
      by heading styles (`Heading 1`, `Heading 2`, `Title`). States: preamble → how-to-refer →
      index → specialty. Cell text is split per paragraph and per soft line break.
-   - `redact.py`: name→role map (real names from the `REDACTIONS_YML` secret).
+   - `redact.py`: optional name→role map (from the `REDACTIONS_YML` secret, if set).
    - `phones.py`: the tel rule (`EXT_PREFIX = "873"`). Lines are stored as plain text, and the
      site applies the same rule at render time, so `guide.json` stays verbatim.
      Python owns the rule for the tests. The JS copy is checked against shared fixtures
@@ -60,10 +60,8 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
   instead of new copy, so no clinical wording is invented.
 - The Resources attribution includes an author's name (a published cheat-sheet credit). It is
   kept as an attribution, not a staff member, and is flagged for Francis.
-- **Names to hide live in a repo secret (`REDACTIONS_YML`), not in `redactions.yml`.** The spec
-  puts the real names in a committed file, but the repo is public and the anti-goals forbid
-  names in the repo or its history. The committed file documents the format; the sync refuses
-  to run if the secret is missing.
+- **Names are shown as written** (Francis, after the first build: it is an LVH guide). Name
+  redaction stays available but optional, via the `REDACTIONS_YML` secret; no secret is needed.
 - Contact footnotes (text between the table and the first H2) are shown under the contacts
   card, and section footnotes under their section. A footnote explains an asterisk in a contact
   line, so hiding it in a collapsible would separate it from what it explains.
