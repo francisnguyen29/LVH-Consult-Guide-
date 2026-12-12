@@ -54,6 +54,9 @@
       phone: ["M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"],
       external: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
       book: ["M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z", "M4 21V5"],
+      x: ["M18 6L6 18", "M6 6l12 12"],
+      share: ["M12 3v12", "M8 7l4-4 4 4", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"],
+      download: ["M12 3v12", "M7 10l5 5 5-5", "M5 21h14"],
     }[name];
     var s = document.createElementNS(SVGNS, "svg");
     s.setAttribute("width", size || 18); s.setAttribute("height", size || 18);
@@ -94,7 +97,9 @@
         return h("div", { class: "cline" }, h("span", { class: "lbl" }, label), h("span", { class: "val" }, richText(val)));
       }
     }
-    return h("div", { class: "cline full" }, richText(line));
+    var parts = richText(line);
+    var hasTel = parts.some(function (x) { return typeof x !== "string"; });
+    return h("div", { class: "cline full" + (hasTel ? " has-tel" : "") }, parts);
   }
 
   /* ---------- helpers ---------- */
@@ -127,14 +132,19 @@
       opts.sub ? h("p", { class: "sub" }, opts.sub) : null,
       opts.extra || null));
   }
-  function footer(subject) {
+  function footer(subject, onAbout) {
     return h("footer", { class: "foot" },
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
-      h("div", { class: "links" }, correctionLink(subject), h("a", { href: "#/about" }, "About this guide")));
+      h("div", { class: "links" }, correctionLink(subject),
+        onAbout ? null : h("a", { href: "#/about" }, "About this guide")));
   }
   function render(nodes, focusTitle) {
     app.textContent = "";
+    add(app, h("a", { class: "skip", href: "#main", onclick: function (e) {
+      e.preventDefault(); var m = document.getElementById("main");
+      if (m) { m.setAttribute("tabindex", "-1"); m.focus(); }
+    } }, "Skip to content"));
     add(app, nodes);
     if (focusTitle) {
       var t = document.getElementById("page-title");
@@ -170,7 +180,14 @@
       if (!hit && words.length > 1) {
         var all = e.texts.join(" \n ").toLowerCase() + " " + e.name;
         if (words.every(function (w) { return all.indexOf(w) !== -1; })) {
-          hit = e.texts.filter(function (t) { return t.toLowerCase().indexOf(words[0]) !== -1; })[0] || "";
+          // Prefer the line that contains the most query words.
+          var best = "", bestN = 0;
+          e.texts.forEach(function (t) {
+            var low = t.toLowerCase();
+            var n = words.filter(function (w) { return low.indexOf(w) !== -1; }).length;
+            if (n > bestN) { best = t; bestN = n; }
+          });
+          hit = best;
         }
       }
       if (hit !== null) out.push({ s: e.s, score: 2, snippet: hit });
@@ -178,14 +195,88 @@
     out.sort(function (a, b) { return a.score - b.score; });
     return out;
   }
+  function queryWords(q) {
+    return q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+      .sort(function (a, b) { return b.length - a.length; });
+  }
+  // Wrap every occurrence of the phrase, or of each query word, in <mark>.
+  function highlight(text, q) {
+    var low = text.toLowerCase(), phrase = q.trim().toLowerCase();
+    var terms = phrase && low.indexOf(phrase) !== -1 ? [phrase] : queryWords(q);
+    var out = [], i = 0;
+    while (i < text.length) {
+      var at = -1, len = 0;
+      terms.forEach(function (t) {
+        var j = low.indexOf(t, i);
+        if (j !== -1 && (at === -1 || j < at)) { at = j; len = t.length; }
+      });
+      if (at === -1) { out.push(text.slice(i)); break; }
+      if (at > i) out.push(text.slice(i, at));
+      out.push(h("mark", null, text.slice(at, at + len)));
+      i = at + len;
+    }
+    return out;
+  }
   function snippetNode(text, q) {
     if (!text) return null;
-    var low = text.toLowerCase(), i = low.indexOf(q.trim().toLowerCase().split(/\s+/)[0]);
-    var start = Math.max(0, i - 40), end = Math.min(text.length, i + 80);
-    var pre = (start > 0 ? "…" : "") + text.slice(start, i);
-    var len = q.trim().split(/\s+/)[0].length;
+    var low = text.toLowerCase(), phrase = q.trim().toLowerCase();
+    var i = low.indexOf(phrase);
+    if (i < 0) {
+      i = -1;
+      queryWords(q).forEach(function (w) { var j = low.indexOf(w); if (j !== -1 && (i === -1 || j < i)) i = j; });
+    }
     if (i < 0) return h("span", null, text.slice(0, 110) + (text.length > 110 ? "…" : ""));
-    return h("span", null, pre, h("mark", null, text.slice(i, i + len)), text.slice(i + len, end) + (end < text.length ? "…" : ""));
+    var start = Math.max(0, i - 40), end = Math.min(text.length, i + 90);
+    return h("span", null, start > 0 ? "…" : "", highlight(text.slice(start, end), q), end < text.length ? "…" : "");
+  }
+
+  /* ---------- add to home screen ---------- */
+  var installPrompt = null;   // Android/Chrome's own install dialog, when offered
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installPrompt = e; });
+  function isInstalled() {
+    return window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  }
+  function isIOS() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function stepsList() {
+    var ios = h("li", null, h("strong", null, "iPhone / iPad (Safari): "),
+      "tap the Share button ", h("span", { class: "kbd", role: "img", "aria-label": "Share" }, icon("share", 14)),
+      " (on newer iPhones it’s under the ", h("span", { class: "kbd" }, "•••"), " button), scroll down, tap ",
+      h("strong", null, "Add to Home Screen"), ", then ", h("strong", null, "Add"), ".");
+    var android = h("li", null, h("strong", null, "Android (Chrome): "),
+      "tap the ", h("span", { class: "kbd" }, "⋮"), " menu, then ", h("strong", null, "Add to Home screen"),
+      " (or ", h("strong", null, "Install app"), "), then ", h("strong", null, "Install"), ".");
+    return h("ul", { class: "steps" }, isIOS() ? [ios, android] : [android, ios]);
+  }
+  function installButton() {
+    if (!installPrompt) return null;
+    return h("button", { type: "button", class: "btn", onclick: function () {
+      var p = installPrompt; installPrompt = null;
+      p.prompt();
+      p.userChoice.then(function () { route(); }).catch(function () {});
+    } }, "Install now");
+  }
+  // Home: a small, collapsed card. Hidden once the guide is opened from the home screen.
+  function installCard() {
+    if (isInstalled()) return null;
+    return h("details", { class: "card install" },
+      h("summary", null, h("span", { class: "install-h" }, icon("download", 18),
+        h("span", null, h("strong", null, "Add to your home screen"), h("span", { class: "small" }, "Opens like an app and works with no signal"))),
+        icon("chevron", 18)),
+      h("div", null, installButton(), stepsList(),
+        h("p", { class: "note" }, "Open it from the new icon from then on. It updates itself each week.")));
+  }
+  // About: the same steps, always shown.
+  function installSteps() {
+    return h("section", { class: "card prose", id: "install" },
+      h("h2", null, "Add to your home screen"),
+      h("p", { style: "margin-top:8px" }, isInstalled()
+        ? "You’re using the home-screen version. It works with no signal and updates itself each week."
+        : "Once added, the guide opens like an app, full screen, and works with no signal."),
+      isInstalled() ? null : [installButton(), stepsList()]);
   }
 
   /* ---------- screens ---------- */
@@ -193,11 +284,20 @@
     if (tab) state.tab = tab;
     var input = h("input", {
       type: "search", id: "q", value: state.query, autocomplete: "off", enterkeyhint: "search",
-      "aria-label": "Search specialties or problems", placeholder: "Specialty or problem, e.g. chest pain",
+      "aria-label": "Search specialties or problems", placeholder: "Search specialty or problem",
     });
     var body = h("div");
+    var main;
+    var clear = h("button", {
+      type: "button", class: "clear", "aria-label": "Clear search", hidden: !state.query,
+      onclick: function (e) { e.preventDefault(); setQuery(""); input.focus(); },
+    }, icon("x", 18));
+    function setQuery(v) { input.value = v; state.query = v; draw(); }
     function draw() {
       body.textContent = "";
+      var searching = !!state.query.trim();
+      clear.hidden = !state.query;
+      if (main) main.classList.toggle("searching", searching);
       if (state.query.trim()) {
         var res = search(state.query);
         if (!res.length) {
@@ -207,7 +307,8 @@
         add(body, h("p", { class: "section-title", role: "status" }, res.length + (res.length === 1 ? " match" : " matches")));
         add(body, h("ul", { class: "results" }, res.map(function (r) {
           return h("li", null, h("a", { href: "#/s/" + r.s.id },
-            h("strong", null, r.s.name), snippetNode(r.snippet, state.query) || h("span", null, GROUP_LABEL[r.s.group])));
+            h("strong", null, highlight(r.s.name, state.query)),
+            snippetNode(r.snippet, state.query) || h("span", null, GROUP_LABEL[r.s.group])));
         })));
         return;
       }
@@ -229,7 +330,7 @@
       var list = guide.specialties.filter(function (s) { return tabFor(s.group) === state.tab; });
       var grid = h("ul", { class: "grid", id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + state.tab },
         list.map(function (s) { return h("li", null, h("a", { href: "#/s/" + s.id }, s.name)); }));
-      add(body, [tabs, grid]);
+      add(body, [tabs, grid, installCard()]);
     }
     function selectTab(t, focus) {
       state.tab = t;
@@ -238,19 +339,24 @@
       if (focus) { var b = document.getElementById("tab-" + t); if (b) b.focus(); }
     }
     input.addEventListener("input", function () { state.query = input.value; draw(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && input.value) { e.preventDefault(); setQuery(""); }
+    });
 
-    var searchBox = h("label", { class: "search" }, icon("search", 18, "#5B6B7D"), input);
+    var searchBox = h("label", { class: "search" }, icon("search", 18), input, clear);
+    main = h("main", { class: "wrap", id: "main" },
+      h("div", { class: "met", role: "note" }, icon("warn", 22),
+        h("span", null, h("strong", null, "Unwell patient? MET call 2222."),
+          h("span", { class: "met-more" }, h("br"), "A referral never replaces resuscitation."))),
+      h("nav", { class: "tiles", "aria-label": "Shortcuts" },
+        h("a", { class: "tile", href: "#/refer" }, h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
+        h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
+          h("strong", null, icon("phone", 14), "Phone numbers", icon("external", 13)), h("span", null, "Opens lvhjmo.org"))),
+      body,
+      footer(""));
     render([
       header({ title: "LVH Consult Guide", sub: "Who to call, and what to have ready", extra: searchBox }),
-      h("main", { class: "wrap", id: "main" },
-        h("div", { class: "met", role: "note" }, icon("warn", 22, "#B42318"),
-          h("span", null, h("strong", null, "Unwell patient? MET call 2222."), h("br"), "A referral never replaces resuscitation.")),
-        h("nav", { class: "tiles", "aria-label": "Shortcuts" },
-          h("a", { class: "tile", href: "#/refer" }, h("strong", null, "How to refer"), h("span", null, "ISBAR + close the loop")),
-          h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
-            h("strong", null, "Phone numbers", icon("external", 14)), h("span", null, "Opens lvhjmo.org"))),
-        body,
-        footer("")),
+      main,
     ]);
     draw();
   }
@@ -269,7 +375,7 @@
       }
       return h("div", { class: "block " + (cls || "") },
         h("div", { class: "card-head" }, h("h2", null, title), hours ? h("span", { class: "hours" }, hours) : null),
-        h("div", { style: "display:flex;flex-direction:column;gap:4px;margin-top:6px" }, entry.lines.map(contactLine)));
+        h("div", { class: "clines" }, entry.lines.map(contactLine)));
     }
 
     var blocks = [
@@ -284,7 +390,7 @@
     if (isStandard(s)) {
       var urgent = byKind(s, "urgent");
       parts.push(h("section", { class: "card urgent", "aria-labelledby": "urgent-h" },
-        h("h2", { id: "urgent-h" }, icon("warn", 18, "#B42318"), "Escalate immediately (MET 2222 if unstable)"),
+        h("h2", { id: "urgent-h" }, icon("warn", 18), "Escalate immediately (MET 2222 if unstable)"),
         urgent.map(function (u) { return [bullets(u.items), notes(u.notes)]; })));
 
       var define = byKind(s, "define");
@@ -294,18 +400,30 @@
 
       var checkSecs = byKind(s, "results").concat(byKind(s, "exam"));
       var total = checkSecs.reduce(function (n, x) { return n + x.items.length; }, 0);
-      var counter = h("span", { class: "small", "aria-live": "polite" }, "0 of " + total + " ticked");
+      var counter = h("span", { class: "count", "aria-live": "polite" }, "0 of " + total + " ticked");
+      var boxes = [];
+      function updateCount() {
+        counter.textContent = ticks === total && total ? "All " + total + " ready" : ticks + " of " + total + " ticked";
+        counter.classList.toggle("done", ticks === total && total > 0);
+        reset.hidden = ticks === 0;
+      }
+      var reset = h("button", { type: "button", class: "reset", hidden: true, onclick: function () {
+        boxes.forEach(function (b) { b.checked = false; });
+        ticks = 0; updateCount();
+      } }, "Reset");
       var n = 0;
       parts.push(h("section", { class: "card", "aria-labelledby": "chk-h" },
-        h("div", { class: "card-head" }, h("h2", { id: "chk-h" }, "Have ready before you call"), counter),
+        h("div", { class: "card-head" }, h("h2", { id: "chk-h" }, "Have ready before you call"),
+          h("span", { class: "count-wrap" }, reset, counter)),
         checkSecs.map(function (sec) {
           return [h("p", { class: "subhead" }, sec.title),
             h("div", { class: "check" }, sec.items.map(function (t) {
               var idc = "c" + (n++);
               var box = h("input", { type: "checkbox", id: idc, onchange: function (e) {
                 ticks += e.target.checked ? 1 : -1;
-                counter.textContent = ticks + " of " + total + " ticked";
+                updateCount();
               } });
+              boxes.push(box);
               return h("label", { for: idc }, box, h("span", null, richText(t)));
             })),
             notes(sec.notes)];
@@ -352,7 +470,7 @@
             return h("label", { for: "l" + i }, h("input", { type: "checkbox", id: "l" + i }), h("span", null, t));
           }))));
       } else if (low.indexOf("urgent") === 0) {
-        parts.push(h("section", { class: "card urgent" }, h("h2", null, icon("warn", 18, "#B42318"), sec.title), bullets(sec.items)));
+        parts.push(h("section", { class: "card urgent" }, h("h2", null, icon("warn", 18), sec.title), bullets(sec.items)));
       } else {
         parts.push(h("section", { class: "card" }, h("h2", null, sec.title), bullets(sec.items)));
       }
@@ -379,17 +497,12 @@
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
-        h("section", { class: "card prose" },
-          h("h2", null, "Add to your home screen"),
-          h("p", { style: "margin-top:8px" }, "Once added, the guide opens like an app and works with no signal."),
-          h("ul", null,
-            h("li", null, h("strong", null, "iPhone (Safari): "), "tap Share, then Add to Home Screen."),
-            h("li", null, h("strong", null, "Android (Chrome): "), "tap the ⋮ menu, then Install app (or Add to Home screen)."))),
+        installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),
           h("p", { class: "small", style: "margin-top:4px" }, "As listed in the guide."),
           h("ul", { class: "plain" }, guide.resources.map(function (t) { return h("li", null, t); }))) : null,
-        footer("")),
+        footer("", true)),
     ], true);
     document.title = "About · LVH Consult Guide";
   }

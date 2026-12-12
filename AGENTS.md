@@ -107,6 +107,11 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - Status-bar style is read only when the app is added to the home screen.
 - Tap targets are ≥44px (`.tel::after` extends the hit area).
 - Check at 320px width: no horizontal scroll.
+- Dark mode follows the phone (`prefers-color-scheme`). Colours are CSS variables at the top of
+  `styles.css`; use them rather than hard-coded colours so both themes stay right. The search box
+  stays white on the navy header in both themes.
+- The home page has a collapsed "Add to your home screen" card, hidden when the app is already
+  opened from the home screen; About has the same steps.
 
 ## Settings outside the code
 
