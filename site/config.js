@@ -3,7 +3,7 @@ window.APP_CONFIG = {
   // Where "Report a correction" goes. For a Google Form, paste its pre-filled
   // link with the "Which page?" answer set to PAGE_NAME; the app swaps in the
   // name of the page the reader was on.
-  FEEDBACK_URL: "https://forms.gle/9YR6uwg5gNDRx48y5",
+  FEEDBACK_URL: "https://docs.google.com/forms/d/e/1FAIpQLSfwypZENQ6q4aFpyYI7giP5U7cx44MMowwfsTWVTg568ksXzg/viewform?usp=pp_url&entry.903292027=PAGE_NAME",
 
   // The public JMO phone directory.
   DIRECTORY_URL: "https://lvhjmo.org/",
