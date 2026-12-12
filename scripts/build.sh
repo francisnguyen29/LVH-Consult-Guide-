@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble the publishable site in _site/ (what GitHub Pages serves).
+# Assemble the publishable site in _site/ (what Vercel serves).
 #   site/*            -> _site/
 #   data/guide.json   -> _site/data/guide.json
 # and stamp the service-worker cache version with the commit SHA.
@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GUIDE="${1:-data/guide.json}"
-VERSION="${GITHUB_SHA:-$(git rev-parse --short HEAD 2>/dev/null || date +%s)}"
+VERSION="${GITHUB_SHA:-${VERCEL_GIT_COMMIT_SHA:-$(git rev-parse --short HEAD 2>/dev/null || date +%s)}}"
 
 rm -rf _site
 mkdir -p _site/data
