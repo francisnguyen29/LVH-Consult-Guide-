@@ -4,13 +4,8 @@
   "installCommand": "true",
   "buildCommand": "bash scripts/build.sh data/guide.json",
   "outputDirectory": "_site",
+  "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [
-    {
-      "source": "/:id([a-z0-9-]+)",
-      "destination": "/:id.html"
-    }
-  ],
   "headers": [
     {
       "source": "/sw.js",
