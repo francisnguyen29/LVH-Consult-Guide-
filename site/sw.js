@@ -17,7 +17,7 @@ var SHELL = [
   "fonts/inter-latin-wght.woff2",
   "icons/icon-192.png",
   "icons/icon-512.png",
-  "icons/apple-touch-icon.png",
+  "apple-touch-icon.png",
   "icons/favicon-32.png",
   "data/guide.json",
 ];
