@@ -141,13 +141,15 @@ footer.foot .links a { display: inline-flex; align-items: center; min-height: 44
 .cline { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; min-height: 28px; flex-wrap: wrap; }
 .cline .lbl { flex: 1 1 50%; min-width: 0; }
 .cline .val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-.cline.full { display: block; }
+.cline.full { display: block; line-height: 1.9; }
 .tel {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px;
-  padding: 0 10px; margin: -8px 0; border-radius: 8px; background: #E7F0FA; color: var(--navy);
+  position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; min-width: 44px;
+  padding: 0 10px; margin: 3px 0; border-radius: 8px; background: #E7F0FA; color: var(--navy);
   font-weight: 700; text-decoration: none; font-variant-numeric: tabular-nums; vertical-align: middle;
-  justify-content: center;
+  justify-content: center; white-space: nowrap;
 }
+/* Invisible extension so the tap target is at least 44px tall. */
+.tel::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
 .tel:hover { background: #D6E5F5; color: var(--navy); }
 .tel svg { flex: none; }
 .cline .val .tel { margin: 0; }

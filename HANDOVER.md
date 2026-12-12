@@ -38,7 +38,7 @@ The converter reads the document's **headings**, so:
   `*` are fine. They are shown on the page as well.
 
 Phone numbers are shown exactly as you write them (the 04 numbers are hospital phones).
-Numbers starting with **8** become "tap to call" buttons.
+Numbers starting with **8**, and 04 numbers, become "tap to call" buttons.
 
 ## 3. Run the sync by hand (e.g. right after an important edit)
 

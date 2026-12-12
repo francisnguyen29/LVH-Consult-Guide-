@@ -1,16 +1,27 @@
 /* Tappable phone numbers: the same rule as converter/phones.py.
- * Every 5-digit number starting with 8 gets EXT_PREFIX in front and is dialled
- * as a Sydney (02) number: 86636 -> tel:0287386636. An 8-digit number already
- * starting with EXT_PREFIX just gets 02 in front. Everything else stays text.
+ * - A 5-digit number starting with 8 gets EXT_PREFIX in front and is dialled
+ *   as a Sydney (02) number: 86636 -> tel:0287386636. An 8-digit number already
+ *   starting with EXT_PREFIX just gets 02 in front.
+ * - Hospital mobiles (04xx xxx xxx, or +61 4xx xxx xxx) are dialled as written.
+ * - Everything else (pagers, 4-digit speed dials, 2222) stays text.
  * Both versions are tested against converter/tests/tel_cases.json.
  */
 (function (root) {
   "use strict";
   function make(prefix) {
-    var re = new RegExp("(^|[^0-9])(" + prefix + "[0-9]{5}|8[0-9]{4})(?![0-9])", "g");
+    var re = new RegExp(
+      "(^|[^0-9+])(" +
+        "\\+61\\s?4[0-9]{2}(?:\\s?[0-9]){6}" +
+        "|04[0-9]{2}(?:\\s?[0-9]){6}" +
+        "|" + prefix + "[0-9]{5}" +
+        "|8[0-9]{4}" +
+      ")(?![0-9])", "g");
     function telFor(num) {
-      if (num.length === 5 && num.charAt(0) === "8") return "tel:02" + prefix + num;
-      if (num.length === 8 && num.indexOf(prefix) === 0) return "tel:02" + num;
+      var d = num.replace(/\s/g, "");
+      if (d.indexOf("+61") === 0 && d.length === 12) return "tel:" + d;
+      if (d.indexOf("04") === 0 && d.length === 10) return "tel:" + d;
+      if (d.length === 5 && d.charAt(0) === "8") return "tel:02" + prefix + d;
+      if (d.length === 8 && d.indexOf(prefix) === 0) return "tel:02" + d;
       return null;
     }
     function splitLine(line) {

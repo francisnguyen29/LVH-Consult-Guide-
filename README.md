@@ -62,7 +62,7 @@ Preview the site:
 - Redaction (converter, before writing): names in the `REDACTIONS_YML` secret (plus
   `redactions.yml`) become roles. Real names are never committed: the repo is public.
   Phone numbers, including the 04 numbers (hospital-issued phones), are kept as written.
-- Tappable numbers: a 5-digit number starting with 8 dials `(02) 873` + extension
+- Tappable numbers: hospital mobiles (04…, +61 4…) dial as written; a 5-digit number starting with 8 dials `(02) 873` + extension
   (`EXT_PREFIX` in `converter/phones.py` and `site/config.js`). Pagers (4xxxx/5xxxx),
   4-digit speed dials and 2222 stay plain text.
 - Guards (`converter/guards.py`): ≥ 30 specialties; no more than 3 disappear without a manual run;

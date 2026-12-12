@@ -15,7 +15,8 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
   rendered as a Drug Approvals section.
 - The 04 numbers in the guide are hospital-issued phones, not personal mobiles (confirmed by
   Francis after the first build), so they are kept. Only names are redacted.
-- Tappable 8-numbers today: 86636, 86635, 86637, 83170 and 89041 (incl. `SD 89041`).
+- Tappable 8-numbers today: 86636, 86635, 86637, 83170 and 89041 (incl. `SD 89041`). The 04
+  hospital mobiles are tappable too (Francis, after the first build).
 
 ## Steps
 

@@ -80,8 +80,9 @@
   function richText(line) {
     return splitLine(line).map(function (p) {
       if (!p.tel) return p.text;
-      var pretty = "(02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
-      return h("a", { class: "tel", href: p.tel, "aria-label": "Call " + p.text + ", dials " + pretty }, icon("phone", 14), p.text);
+      var label = "Call " + p.text;
+      if (p.tel.indexOf("tel:02") === 0) label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+      return h("a", { class: "tel", href: p.tel, "aria-label": label }, icon("phone", 14), p.text);
     });
   }
   // "Ward Consults: 49459" -> label + value, when the value looks like a number or route.
@@ -375,7 +376,7 @@
           h("h2", null, "How it updates"),
           h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, replaces staff names with their roles, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
-          h("p", null, "Numbers starting with 8 can be tapped to call (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
+          h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
         h("section", { class: "card prose" },
           h("h2", null, "Add to your home screen"),
