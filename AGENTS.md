@@ -116,3 +116,15 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **Correction form:** Google Form, pre-filled link in `site/config.js` `FEEDBACK_URL`
   (`PAGE_NAME` is replaced with the current page's name).
 - **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
+
+## Correction reports automation
+
+- The in-app form saves to the Google Sheet "LVH Consult Guide: report a correction (Responses)".
+- A scheduled Claude task runs every Monday at 07:43 Sydney time, after the sync. It reads new rows,
+  checks each one against `data/guide.json` and then does one of these:
+  - **content errors:** drafts one Gmail note to the guide's author (a draft only; the owner sends it);
+  - **app bugs:** opens a pull request on a `claude/fix-…` branch;
+  - **anything else:** records "No action" or "Needs owner".
+- It writes its status in the Sheet's columns F–H ("Claude status / notes / link"). It never pushes to
+  `main`, merges, or sends email. Nothing goes live until the owner merges the pull request.
+- So expect `claude/fix-…` pull requests. Review them like any other change.
