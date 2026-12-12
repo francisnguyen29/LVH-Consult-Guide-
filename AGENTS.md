@@ -51,7 +51,8 @@ personal username). Don't re-add a Pages deploy.
 | `converter/phones.py` + `site/tel.js` | The tap-to-call rule. **Must stay identical**; both are checked against `converter/tests/tel_cases.json`. |
 | `converter/summarise.py` | "What changed" text for the commit message and `CHANGELOG.md`. |
 | `scripts/download.py` | Drive download with the service account (`GDRIVE_SA_JSON` secret). |
-| `scripts/build.sh` | Copies `site/` + `data/guide.json` into `_site/`, stamps the service-worker cache version. |
+| `scripts/build.sh` | Copies `site/` + `data/guide.json` into `_site/`, stamps the service-worker cache version, runs `prerender.js`. |
+| `scripts/prerender.js` | For Google: one static page per specialty at `/<id>` (unique title, description, canonical), a link list on the home page, `sitemap.xml` and `robots.txt`. Runs in every build, so the weekly sync and every Vercel deploy regenerate them. Plain Node, no dependencies. |
 | `site/` | The app: vanilla JS, no framework, no build step. `index.html`, `app.js` (all screens, hash routes `#/`, `#/g/<tab>`, `#/s/<id>`, `#/refer`, `#/about`), `styles.css`, `sw.js`, `config.js`, `manifest.webmanifest`, self-hosted Inter font, icons. |
 | `vercel.json` | Vercel build settings and cache headers (`sw.js` and `data/` are `no-cache`). |
 | `.github/workflows/` | `sync.yml` (weekly sync, opens/updates a `sync-failed` issue on failure), `ci.yml` (tests on every push). |
@@ -100,6 +101,15 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
   open and re-checked after 15 minutes in the background. Reinstalling is only needed for
   home-screen metadata (icon, name, status-bar style), which iOS reads once.
 - If you add a file the app needs offline, add it to `SHELL` in `site/sw.js`.
+
+## Search engines
+
+- The site is indexable (no `noindex`). Specialty pages live at `/<id>` (`vercel.json` has
+  `cleanUrls`), and app.js takes over at the same address. Inside the app, specialty links keep the
+  real `/<id>` href for crawlers but move within the app (`/#/s/<id>`), so it stays instant and offline.
+- Offline, a `/<id>` address falls back to the cached home page, which routes by path.
+- Specialty ids become page addresses: `prerender.js` refuses ids that clash with site files.
+- Keep the app's specialty `document.title` in step with the pre-rendered `<title>`.
 
 ## Phone gotchas (learnt the hard way)
 

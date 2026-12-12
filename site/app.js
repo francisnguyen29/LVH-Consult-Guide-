@@ -137,7 +137,7 @@
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
       h("div", { class: "links" }, correctionLink(subject),
-        onAbout ? null : h("a", { href: "#/about" }, "About this guide")));
+        onAbout ? null : h("a", { href: "/#/about" }, "About this guide")));
   }
   function render(nodes, focusTitle) {
     app.textContent = "";
@@ -150,6 +150,24 @@
       var t = document.getElementById("page-title");
       if (t) t.focus({ preventScroll: true });
     }
+  }
+
+  /* ---------- links ----------
+   * Each specialty also has a pre-rendered page at /<id> (for search engines
+   * and people arriving from Google). Inside the app, links keep that real
+   * address in href but move within the app, so it stays instant and offline. */
+  function specialtyLink(id) {
+    return { href: "/" + id, onclick: function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      e.preventDefault();
+      location.href = "/#/s/" + id;
+    } };
+  }
+  // The route for this URL: the #hash, or for a /<id> page address, that specialty.
+  function currentHash() {
+    if (location.hash && location.hash !== "#") return location.hash;
+    var p = location.pathname.replace(/^\/+|\/+$/g, "");
+    return p && p !== "index.html" && p !== "index" ? "#/s/" + p : "#/";
   }
 
   /* ---------- search ---------- */
@@ -306,7 +324,7 @@
         }
         add(body, h("p", { class: "section-title", role: "status" }, res.length + (res.length === 1 ? " match" : " matches")));
         add(body, h("ul", { class: "results" }, res.map(function (r) {
-          return h("li", null, h("a", { href: "#/s/" + r.s.id },
+          return h("li", null, h("a", specialtyLink(r.s.id),
             h("strong", null, highlight(r.s.name, state.query)),
             snippetNode(r.snippet, state.query) || h("span", null, GROUP_LABEL[r.s.group])));
         })));
@@ -329,12 +347,12 @@
       }));
       var list = guide.specialties.filter(function (s) { return tabFor(s.group) === state.tab; });
       var grid = h("ul", { class: "grid", id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + state.tab },
-        list.map(function (s) { return h("li", null, h("a", { href: "#/s/" + s.id }, s.name)); }));
+        list.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), s.name)); }));
       add(body, [tabs, grid, installCard()]);
     }
     function selectTab(t, focus) {
       state.tab = t;
-      history.replaceState(null, "", "#/g/" + t);
+      history.replaceState(null, "", "/#/g/" + t);
       draw();
       if (focus) { var b = document.getElementById("tab-" + t); if (b) b.focus(); }
     }
@@ -349,7 +367,7 @@
         h("span", null, h("strong", null, "Unwell patient? MET call 2222."),
           h("span", { class: "met-more" }, h("br"), "A referral never replaces resuscitation."))),
       h("nav", { class: "tiles", "aria-label": "Shortcuts" },
-        h("a", { class: "tile", href: "#/refer" }, h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
+        h("a", { class: "tile", href: "/#/refer" }, h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
         h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
           h("strong", null, icon("phone", 14), "Phone numbers", icon("external", 13)), h("span", null, "Opens lvhjmo.org"))),
       body,
@@ -444,10 +462,10 @@
     }
 
     render([
-      header({ back: "#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
+      header({ back: "/#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
       h("main", { class: "wrap", id: "main" }, parts, footer(s.name)),
     ], true);
-    document.title = s.name + " · LVH Consult Guide";
+    document.title = s.name + " consult: who to call · LVH Consult Guide";
   }
 
   function referScreen() {
@@ -476,7 +494,7 @@
       }
     });
     render([
-      header({ back: "#/", title: "How to refer", sub: "ISBAR, closing the loop, and urgent versus routine" }),
+      header({ back: "/#/", title: "How to refer", sub: "ISBAR, closing the loop, and urgent versus routine" }),
       h("main", { class: "wrap", id: "main" }, parts, footer("How to refer")),
     ], true);
     document.title = "How to refer · LVH Consult Guide";
@@ -484,7 +502,7 @@
 
   function aboutScreen() {
     render([
-      header({ back: "#/", backText: "Home", title: "About this guide" }),
+      header({ back: "/#/", backText: "Home", title: "About this guide" }),
       h("main", { class: "wrap", id: "main" },
         h("section", { class: "card prose" },
           h("h2", null, "What this is"),
@@ -509,13 +527,13 @@
   }
 
   function notFound() {
-    render([header({ back: "#/", title: "Not found" }),
-      h("main", { class: "wrap" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "#/" }, "Go to all specialties")))], true);
+    render([header({ back: "/#/", title: "Not found" }),
+      h("main", { class: "wrap" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "/#/" }, "Go to all specialties")))], true);
   }
 
   /* ---------- router ---------- */
   function route() {
-    var hash = location.hash || "#/";
+    var hash = currentHash();
     var m;
     if (!guide) return;
     if ((m = hash.match(/^#\/s\/(.+)$/))) specialtyScreen(decodeURIComponent(m[1]));
@@ -559,7 +577,7 @@
     loadGuide().then(function (data) {
       if (!data || data.synced_at === guide.synced_at && data.source_modified === guide.source_modified) return;
       guide = data; buildIndex();
-      var hash = location.hash || "#/";
+      var hash = currentHash();
       if ((hash === "#/" || hash.indexOf("#/g/") === 0) && !state.query.trim()) route();
     }).catch(function () {});
   }

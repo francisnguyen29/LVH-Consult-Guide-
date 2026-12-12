@@ -8,7 +8,6 @@ var VERSION = "__BUILD__";
 var CACHE = "consult-guide-" + VERSION;
 var SHELL = [
   "./",
-  "index.html",
   "styles.css",
   "app.js",
   "config.js",
@@ -57,11 +56,12 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  // App shell: cache first, then network; navigations fall back to index.html.
+  // App shell: cache first, then network; navigations fall back to the cached home page,
+  // which also shows /<id> specialty addresses offline.
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
       return hit || fetch(req).catch(function () {
-        if (req.mode === "navigate") return caches.match("index.html");
+        if (req.mode === "navigate") return caches.match("./");
       });
     })
   );
