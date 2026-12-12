@@ -5,7 +5,8 @@ who to call in hours and after hours, the eMR pathway, what to have ready, and w
 escalate. It works offline once loaded.
 
 Content comes from the *JMO Specialty Consult & Referral Guide* (.docx in Google Drive).
-A weekly GitHub Action converts it, checks it and publishes it to GitHub Pages.
+A weekly GitHub Action converts it and checks it; when it passes, the new data is committed and
+Vercel publishes it at <https://lvh-consult-guide.vercel.app>.
 **The Word file is the only place content is edited.** Maintainers who don't code should
 read [HANDOVER.md](HANDOVER.md).
 
@@ -20,9 +21,9 @@ converter/            convert.py (docx → json), redact.py, phones.py, guards.p
 converter/redactions.yml   optional names → roles (format); also read from the REDACTIONS_YML secret
 converter/tests/      pytest suite on a synthetic .docx built in the test
 tests/tel.test.js     the browser's tel rule must match the converter's
-scripts/build.sh      assembles _site/ for Pages (copies data/, stamps the SW cache version)
+scripts/build.sh      assembles _site/ for Vercel (copies data/, stamps the SW cache version)
 scripts/download.py   Drive download with the service account
-.github/workflows/    sync.yml (weekly), pages.yml (site edits), ci.yml (tests)
+.github/workflows/    sync.yml (weekly), ci.yml (tests); vercel.json = hosting settings
 ```
 
 ## Develop
@@ -74,8 +75,9 @@ Preview the site:
 ## First-time setup (Francis)
 
 1. Create the public repo and push this code.
-2. Settings → Pages → Source: **GitHub Actions**.
+2. In Vercel, import the repo as a project named `lvh-consult-guide` (settings come from `vercel.json`).
+   Every push to `main` is published, including the sync's weekly commit.
 3. Create a Google Cloud project with the Drive API enabled, and a service account with a JSON key.
    Add the key as the repo secret `GDRIVE_SA_JSON`.
 4. Ask the author to share the .docx with the service account's email as **Viewer**.
-5. Actions → Weekly sync → **Run workflow**. The first run commits `data/guide.json` and deploys.
+5. Actions → Weekly sync → **Run workflow**. The first run commits `data/guide.json`, which Vercel then publishes.

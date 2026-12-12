@@ -65,3 +65,6 @@ Source: `LVH-Consult-Guide-design.md` (12 Dec 2026) and the three mockup screens
 - Contact footnotes (text between the table and the first H2) are shown under the contacts
   card, and section footnotes under their section. A footnote explains an asterisk in a contact
   line, so hiding it in a collapsible would separate it from what it explains.
+- **Hosting moved to Vercel** (`lvh-consult-guide.vercel.app`) so the web address carries no
+  personal username. GitHub still runs the weekly sync; its commit to `main` is what Vercel
+  publishes, so only guard-checked data goes live. The GitHub Pages deploy was removed.

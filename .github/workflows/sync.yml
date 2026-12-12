@@ -1,7 +1,8 @@
 name: Weekly sync
 
 # Copies the guide from Google Drive, converts it, checks it, and publishes
-# it only if every check passes. If anything fails, the live site is left
+# it only if every check passes: the sync commits data/guide.json to main
+# and Vercel publishes every commit on main. If anything fails, the live site is left
 # as it is and a "Sync failed" issue is opened (GitHub also emails the owner).
 on:
   schedule:
@@ -12,16 +13,10 @@ on:
         description: "Allow more than 3 specialties to disappear (tick only if the guide really removed them)"
         type: boolean
         default: false
-      force_deploy:
-        description: "Redeploy the site even if the guide has not changed (e.g. after editing site files)"
-        type: boolean
-        default: false
 
 permissions:
   contents: write
   issues: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: sync
@@ -37,8 +32,6 @@ env:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    outputs:
-      changed: ${{ steps.summary.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
 
@@ -84,7 +77,7 @@ jobs:
           python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" > "$RUNNER_TEMP/summary.txt"
           cat "$RUNNER_TEMP/summary.txt"
           if grep -qx NO_CHANGE "$RUNNER_TEMP/summary.txt"; then
-            echo "changed=${{ inputs.force_deploy == true }}" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
@@ -92,7 +85,6 @@ jobs:
       - name: Commit the new guide
         if: steps.summary.outputs.changed == 'true'
         run: |
-          if grep -qx NO_CHANGE "$RUNNER_TEMP/summary.txt"; then exit 0; fi   # forced redeploy only
           python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" --changelog CHANGELOG.md > /dev/null
           cp "$RUNNER_TEMP/guide.json" data/guide.json
           git config user.name "consult-guide-sync[bot]"
@@ -147,28 +139,3 @@ jobs:
             gh issue create --title "$title" --label sync-failed --body-file "$RUNNER_TEMP/issue.md"
           fi
 
-  deploy:
-    needs: sync
-    if: needs.sync.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}   # includes the commit just pushed by the sync job
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r converter/requirements.txt
-      - name: Build and leak-check the site
-        run: |
-          ./scripts/build.sh data/guide.json
-          python converter/guards.py data/guide.json --site _site
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
