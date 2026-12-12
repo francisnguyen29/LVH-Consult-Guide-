@@ -115,7 +115,8 @@
   }
   function correctionLink(subject) {
     var url = CFG.FEEDBACK_URL || "#";
-    if (/github\.com\/.+\/issues\/new/.test(url) && subject) url += encodeURIComponent(subject);
+    if (url.indexOf("PAGE_NAME") >= 0) url = url.replace("PAGE_NAME", encodeURIComponent(subject || "General"));
+    else if (/github\.com\/.+\/issues\/new/.test(url) && subject) url += encodeURIComponent(subject);
     return h("a", { href: url, target: "_blank", rel: "noopener" }, "Report a correction");
   }
   function header(opts) {

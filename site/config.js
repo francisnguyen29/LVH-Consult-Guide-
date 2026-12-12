@@ -1,7 +1,8 @@
 // Settings a maintainer may want to change. No build step: edit and push.
 window.APP_CONFIG = {
-  // Where "Report a correction" goes. A Google Form owned by the guide's
-  // author is the best long-term target. Until then: a GitHub "new issue" page.
+  // Where "Report a correction" goes. For a Google Form, paste its pre-filled
+  // link with the "Which page?" answer set to PAGE_NAME; the app swaps in the
+  // name of the page the reader was on.
   FEEDBACK_URL: "https://github.com/francisnguyen29/LVH-Consult-Guide-/issues/new?labels=correction&title=Correction%3A+",
 
   // The public JMO phone directory.
