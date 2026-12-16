@@ -359,3 +359,19 @@ details.card ul.bullets { margin-top: 0; }
   main.wrap { padding: 0 16px; }
 }
 @media print { .tabs, .search, .tiles, .install, .reset, .skip { display: none; } }
+
+/* "Now": the contact block that applies at this time of day (Sydney time). */
+.contacts .block.is-now { box-shadow: inset 3px 0 0 var(--link); }
+.now {
+  display: inline-block; margin-left: 8px; vertical-align: 2px;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--tel-ink); background: var(--tel-bg); border: 1px solid var(--tel-line);
+  border-radius: 999px; padding: 1px 7px;
+}
+
+/* Recently viewed (stored on this phone only) */
+.recent-head { display: flex; align-items: center; justify-content: space-between; margin: 0 16px; }
+.recent-head .section-title { margin: 16px 0 4px; }
+.recent-head .reset { margin-top: 12px; }
+.recent-list { margin-bottom: 12px; }
+@media (min-width: 600px) { .recent-head { margin-left: 0; margin-right: 0; } }

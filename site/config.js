@@ -12,4 +12,9 @@ window.APP_CONFIG = {
   // as a Sydney (02) number: 86636 -> (02) 8738 6636. Must match
   // converter/phones.py EXT_PREFIX.
   EXT_PREFIX: "873",
+
+  // The Liverpool Hospital switchboard. Wherever the guide says "Switch" or
+  // "switchboard", the word becomes a call button for this number. Leave empty
+  // to turn that off.
+  SWITCH_NUMBER: "0287383000",
 };

@@ -80,13 +80,31 @@
 
   /* ---------- phone numbers (rule lives in tel.js) ---------- */
   var splitLine = window.ConsultTel.splitLine;
+  var SWITCH = (CFG.SWITCH_NUMBER || "").replace(/\s/g, "");
   function richText(line) {
-    return splitLine(line).map(function (p) {
-      if (!p.tel) return p.text;
+    var out = [];
+    splitLine(line).forEach(function (p) {
+      if (!p.tel) { out = out.concat(switchText(p.text)); return; }
       var label = "Call " + p.text;
       if (p.tel.indexOf("tel:02") === 0) label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
-      return h("a", { class: "tel", href: p.tel, "aria-label": label }, icon("phone", 14), p.text);
+      out.push(h("a", { class: "tel", href: p.tel, "aria-label": label }, icon("phone", 14), p.text));
     });
+    return out;
+  }
+  // "Switch" / "switchboard" -> a call button for the hospital switchboard.
+  // The word itself is kept as written.
+  function switchText(text) {
+    if (!SWITCH) return [text];
+    var out = [], re = /\bswitch(?:board)?\b/gi, pos = 0, m;
+    var dials = SWITCH.length === 10 ? " (" + SWITCH.slice(0, 2) + ") " + SWITCH.slice(2, 6) + " " + SWITCH.slice(6) : " " + SWITCH;
+    while ((m = re.exec(text))) {
+      if (m.index > pos) out.push(text.slice(pos, m.index));
+      out.push(h("a", { class: "tel", href: "tel:" + SWITCH, "aria-label": "Call switchboard, dials" + dials },
+        icon("phone", 14), m[0]));
+      pos = m.index + m[0].length;
+    }
+    if (pos < text.length) out.push(text.slice(pos));
+    return out;
   }
   // "Ward Consults: 49459" -> label + value, when the value looks like a number or route.
   function contactLine(line) {
@@ -140,6 +158,7 @@
         onAbout ? null : h("a", { href: "/#/about" }, "About this guide")));
   }
   function render(nodes, focusTitle) {
+    nowUpdater = null;
     app.textContent = "";
     add(app, h("a", { class: "skip", href: "#main", onclick: function (e) {
       e.preventDefault(); var m = document.getElementById("main");
@@ -297,6 +316,61 @@
       isInstalled() ? null : [installButton(), stepsList()]);
   }
 
+  /* ---------- after hours: Sydney time ---------- */
+  // Minutes since midnight and weekday (0 = Sunday) in Sydney, whatever the phone's own time zone.
+  function sydneyNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-AU", {
+        timeZone: "Australia/Sydney", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+      }).formatToParts(new Date());
+      var get = function (t) { var x = parts.find(function (p) { return p.type === t; }); return x ? x.value : ""; };
+      var day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+      return { day: day, mins: (parseInt(get("hour"), 10) % 24) * 60 + parseInt(get("minute"), 10) };
+    } catch (e) {
+      var d = new Date();
+      return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes() };
+    }
+  }
+  // The specialty's own in-hours window from its label, e.g. "In hours (0830-1630)".
+  // 24-hour services return null (no "now" marker). Anything unclear uses 0800-1700.
+  function hoursWindow(label) {
+    label = label || "";
+    if (/24\s*h/i.test(label)) return null;
+    var m = label.match(/(\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})/);
+    if (!m) return { start: 8 * 60, end: 17 * 60 };
+    var start = +m[1] * 60 + +m[2], end = +m[3] * 60 + +m[4];
+    if (start === end) return null;
+    return { start: start, end: end };
+  }
+  function isAfterHours(win, now) {
+    if (now.day === 0 || now.day === 6) return true;
+    return now.mins < win.start || now.mins >= win.end;
+  }
+  var nowUpdater = null;
+  setInterval(function () { if (nowUpdater && document.visibilityState === "visible") nowUpdater(); }, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (nowUpdater && document.visibilityState === "visible") nowUpdater();
+  });
+
+  /* ---------- recently viewed (this phone only) ---------- */
+  var RECENT_KEY = "lvh-recent", RECENT_MAX = 4;
+  function readRecent() {
+    try { var v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  }
+  function writeRecent(list) {
+    try { if (list.length) localStorage.setItem(RECENT_KEY, JSON.stringify(list)); else localStorage.removeItem(RECENT_KEY); }
+    catch (e) { /* private mode or storage off: just don't remember */ }
+  }
+  function rememberViewed(id) {
+    writeRecent([id].concat(readRecent().filter(function (x) { return x !== id; })).slice(0, RECENT_MAX));
+  }
+  function recentSpecialties() {
+    return readRecent().map(function (id) {
+      return guide.specialties.find(function (s) { return s.id === id; });
+    }).filter(Boolean);
+  }
+
   /* ---------- screens ---------- */
   function homeScreen(tab) {
     if (tab) state.tab = tab;
@@ -345,6 +419,18 @@
           },
         }, t[1]);
       }));
+      var recent = recentSpecialties();
+      if (recent.length) {
+        add(body, h("section", { class: "recent", "aria-labelledby": "recent-h" },
+          h("div", { class: "recent-head" },
+            h("h2", { class: "section-title", id: "recent-h" }, "Recently viewed"),
+            h("button", { type: "button", class: "reset", "aria-label": "Clear recently viewed", onclick: function () {
+              writeRecent([]); draw();
+              var q = document.getElementById("q"); if (q) q.focus();
+            } }, "Clear")),
+          h("ul", { class: "grid recent-list" },
+            recent.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), s.name)); }))));
+      }
       var list = guide.specialties.filter(function (s) { return tabFor(s.group) === state.tab; });
       var grid = h("ul", { class: "grid", id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + state.tab },
         list.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), s.name)); }));
@@ -382,6 +468,7 @@
   function specialtyScreen(id) {
     var s = guide.specialties.find(function (x) { return x.id === id; });
     if (!s) return notFound();
+    rememberViewed(s.id);
     var c = s.contacts;
     var ticks = 0;
 
@@ -396,13 +483,32 @@
         h("div", { class: "clines" }, entry.lines.map(contactLine)));
     }
 
-    var blocks = [
-      contactBlock(c.inHours, "In hours"),
-      contactBlock(c.afterHours, "After hours"),
-    ].concat((c.extra || []).map(function (e) { return contactBlock(e, e.label || "Other"); }));
+    var inBlock = contactBlock(c.inHours, "In hours");
+    var afterBlock = contactBlock(c.afterHours, "After hours");
+    var blocks = [inBlock, afterBlock]
+      .concat((c.extra || []).map(function (e) { return contactBlock(e, e.label || "Other"); }));
     blocks.push(contactBlock(c.pathway, "eMR / pathway", "pathway"));
 
-    var parts = [h("section", { class: "card contacts", "aria-label": "Who to call" }, blocks)];
+    var contactsCard = h("section", { class: "card contacts", "aria-label": "Who to call" }, blocks);
+    // Mark which block applies right now (Sydney time); after hours and on weekends,
+    // the after-hours block moves to the top. Nothing is hidden.
+    var win = hoursWindow(c.inHours && c.inHours.label);
+    function markNow() {
+      [inBlock, afterBlock].forEach(function (b) {
+        if (!b) return;
+        b.classList.remove("is-now");
+        var old = b.querySelector(".now"); if (old) old.remove();
+      });
+      if (!win || !inBlock || !afterBlock) return;
+      var after = isAfterHours(win, sydneyNow());
+      var cur = after ? afterBlock : inBlock;
+      contactsCard.insertBefore(cur, contactsCard.firstChild);
+      cur.classList.add("is-now");
+      cur.querySelector(".card-head h2").appendChild(h("span", { class: "now" }, "Now"));
+    }
+    markNow();
+
+    var parts = [contactsCard];
     if (s.notes && s.notes.length) parts.push(h("div", { class: "pad" }, notes(s.notes)));
 
     if (isStandard(s)) {
@@ -465,6 +571,7 @@
       header({ back: "/#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
       h("main", { class: "wrap", id: "main" }, parts, footer(s.name)),
     ], true);
+    nowUpdater = markNow;   // after render(), which clears it
     document.title = s.name + " consult: who to call · LVH Consult Guide";
   }
 
@@ -515,7 +622,8 @@
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics.")),
+          h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, and all weekend, its after-hours contacts move to the top and are marked “Now” (Sydney time). Public holidays aren’t detected, so check the hours yourself."),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. The last few specialties you opened are remembered on this phone only, to list them on the home page; tap Clear there to forget them.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),
@@ -585,6 +693,7 @@
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register("sw.js").then(function (reg) {
+      if (!reg) return;
       if (hadController) reg.update().catch(function () {});   // look for a new version on every open
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState !== "visible") return;

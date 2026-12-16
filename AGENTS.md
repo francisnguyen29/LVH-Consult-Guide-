@@ -37,7 +37,8 @@ personal username). Don't re-add a Pages deploy.
 5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
    names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
 6. **No SWSLHD / NSW Health branding, no login, analytics, cookies or trackers.**
-   Checklist ticks stay in memory only.
+   Checklist ticks stay in memory only. The one thing stored is `lvh-recent` in localStorage:
+   the ids of the last 4 specialties opened, for the home page's "Recently viewed" (Clear wipes it).
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
 8. 04 numbers are hospital-issued phones: keep them and keep them tappable.
@@ -110,6 +111,14 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - Offline, a `/<id>` address falls back to the cached home page, which routes by path.
 - Specialty ids become page addresses: `prerender.js` refuses ids that clash with site files.
 - Keep the app's specialty `document.title` in step with the pre-rendered `<title>`.
+
+## Time of day and Switch
+- A specialty's in-hours window comes from its own label ("In hours (0830-1630)"); unclear labels
+  use 0800-1700, and "24 hours" or "0800-0800" get no marker. Outside the window and all weekend,
+  After hours moves to the top with a "Now" badge (Sydney time via `Intl`, re-checked every minute).
+  Public holidays are not detected. Nothing is ever hidden.
+- Every "Switch"/"switchboard" in the guide text becomes a call pill for `SWITCH_NUMBER` in
+  `site/config.js` (02 8738 3000). The word stays as written. This is app-only, not in tel.js/phones.py.
 
 ## Phone gotchas (learnt the hard way)
 
