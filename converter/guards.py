@@ -8,6 +8,7 @@ and exits 1. The first reason is used as the GitHub issue title.
 """
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -39,6 +40,62 @@ def leak_reasons(text, names, where):
     return out
 
 
+def contact_lines(s):
+    """Every contact line of a specialty, with the block label it sits under."""
+    c = s.get("contacts", {})
+    blocks = [c.get(k) for k in ("inHours", "afterHours", "pathway")] + list(c.get("extra") or [])
+    return [(b.get("label") or "", line) for b in blocks if b for line in b.get("lines", [])]
+
+
+HOURS_RE = re.compile(r"\((\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})\)")
+DIGIT_RUN = re.compile(r"(?<![\d+])(\+?\d[\d ]*\d)(?![\d])")
+
+
+def _number_problem(run):
+    """Why a run of digits can't be a phone, extension, pager or speed dial, or None if it's fine."""
+    run = run.strip()
+    d = run.replace(" ", "")
+    if d.startswith("+"):
+        return None if d.startswith("+614") and len(d) == 12 else "odd +61 number"
+    if d.startswith("04"):
+        return None if len(d) == 10 else f"mobile with {len(d)} digits"
+    if len(d) <= 5 or all(len(x) <= 5 for x in run.split()):
+        return None                        # extensions, pagers, speed dials, times, or several of them
+    if len(d) == 8 and d.startswith("873"):
+        return None
+    if len(d) == 10 and d.startswith("0"):
+        return None                        # full landline
+    return f"{len(d)}-digit number"
+
+
+def content_checks(specs):
+    """Checks on the wording itself. Returns (failures, warnings).
+
+    Failures stop the sync, so the site keeps the last good copy: an in-hours time the
+    app can't read, or a number that can't be a real phone or extension.
+    Warnings are reported but don't stop it (the author's own punctuation).
+    """
+    fails, warns = [], []
+    for s in specs:
+        label = ((s.get("contacts") or {}).get("inHours") or {}).get("label") or ""
+        if re.search(r"\d", label) and not re.search(r"24\s*hours?", label, re.I):
+            m = HOURS_RE.search(label)
+            if not m:
+                fails.append(f"{s['name']}: can't read the in-hours times '{label}' (expected e.g. 0800-1700)")
+            else:
+                h1, m1, h2, m2 = map(int, m.groups())
+                if h1 > 24 or h2 > 24 or m1 > 59 or m2 > 59:
+                    fails.append(f"{s['name']}: in-hours times '{label}' aren't real times")
+        for lbl, line in contact_lines(s):
+            for run in DIGIT_RUN.findall(line):
+                why = _number_problem(run)
+                if why:
+                    fails.append(f"{s['name']}: '{run.strip()}' looks like a mistyped number ({why}) in '{line}'")
+            if line.count("(") != line.count(")") or line.count("[") != line.count("]"):
+                warns.append(f"{s['name']}: unbalanced brackets in '{line}'")
+    return fails, warns
+
+
 def check(new, previous=None, new_text=None, prev_size=None, site_dir=None,
           allow_big_drop=False, names=None):
     names = load_names() if names is None else names
@@ -65,6 +122,9 @@ def check(new, previous=None, new_text=None, prev_size=None, site_dir=None,
                     reasons.append(f"{s['name']}: missing standard section '{k}'")
                 elif not kinds[k]:
                     reasons.append(f"{s['name']}: standard section '{k}' is empty")
+
+    fails, _ = content_checks(specs)
+    reasons += fails
 
     refer = new.get("howToRefer", {})
     titles = [sec["title"].lower() for sec in refer.get("sections", [])]
@@ -113,7 +173,10 @@ def main(argv=None):
     if a.previous and Path(a.previous).exists():
         prev_bytes = Path(a.previous).read_bytes()
         prev, prev_size = json.loads(prev_bytes), len(prev_bytes)
-    reasons = check(json.loads(new_text), prev, new_text, prev_size, a.site, a.allow_big_drop)
+    new = json.loads(new_text)
+    reasons = check(new, prev, new_text, prev_size, a.site, a.allow_big_drop)
+    for w in content_checks(new.get("specialties", []))[1]:
+        print(f"GUARD WARNING: {w}")
     for r in reasons:
         print(f"GUARD FAILED: {r}")
     if reasons:

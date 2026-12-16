@@ -253,7 +253,7 @@ footer.foot .links a { display: inline-flex; align-items: center; min-height: 44
 .cline.full { display: block; line-height: 1.45; }
 .cline.full.has-tel { line-height: 1.85; }
 .tel {
-  position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; min-width: 44px;
+  position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 44px; min-width: 44px;
   padding: 0 11px; margin: 3px 0; border-radius: 9px; background: var(--tel-bg); color: var(--tel-ink);
   border: 1px solid var(--tel-line);
   font-weight: 700; text-decoration: none; font-variant-numeric: tabular-nums; vertical-align: middle;
@@ -261,7 +261,7 @@ footer.foot .links a { display: inline-flex; align-items: center; min-height: 44
   transition: background-color .1s, transform .1s;
 }
 /* Invisible extension so the tap target is at least 44px tall. */
-.tel::after { content: ""; position: absolute; left: 0; right: 0; top: -5px; bottom: -5px; }
+.tel::after { content: ""; position: absolute; left: 0; right: 0; top: -2px; bottom: -2px; }
 .tel:hover { background: var(--tel-bg-press); color: var(--tel-ink); }
 .tel:active { background: var(--tel-bg-press); transform: scale(.97); }
 .tel svg { flex: none; }
@@ -375,3 +375,37 @@ details.card ul.bullets { margin-top: 0; }
 .recent-head .reset { margin-top: 12px; }
 .recent-list { margin-bottom: 12px; }
 @media (min-width: 600px) { .recent-head { margin-left: 0; margin-right: 0; } }
+
+/* Freshness line and stale warning (home) */
+.fresh { margin: 10px 16px 0; font-size: 12px; color: var(--muted); }
+.stale {
+  display: flex; gap: 10px; align-items: flex-start; margin: 12px 16px 0; padding: 12px 14px;
+  border-radius: var(--radius); background: var(--red-ground); border: 1px solid var(--red-line); color: var(--red-ink);
+  font-size: 14px; line-height: 1.45;
+}
+.stale svg { flex: none; color: var(--red); margin-top: 1px; }
+.stale a { color: var(--red-ink); font-weight: 700; }
+
+/* What changed */
+.changes h2 { font-size: 15px; font-weight: 700; }
+.changes .bullets { margin-top: 6px; }
+.change-note summary strong { color: var(--ink); }
+.change-note summary span { font-size: 14px; color: var(--muted); }
+.bullets.was li { color: var(--muted); }
+
+/* Pin */
+.pin-row { display: flex; justify-content: flex-end; margin: 4px 16px -4px; }
+.pin {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px;
+  border: none; background: transparent; color: var(--link); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.pin[aria-pressed="true"] svg, .pinned-list svg { fill: currentColor; }
+.pinned-list a { display: flex; align-items: center; gap: 6px; }
+.pinned-list svg { color: var(--link); flex: none; }
+@media (min-width: 600px) { .fresh, .stale, .pin-row { margin-left: 0; margin-right: 0; } }
+@media print { .pin-row { display: none; } }
+
+/* Spacing helpers (no inline styles: the Content-Security-Policy blocks them) */
+.mt4 { margin-top: 4px; }
+.mt8 { margin-top: 8px; }
+.grid.mt12 { margin-top: 12px; }

@@ -17,4 +17,14 @@ window.APP_CONFIG = {
   // "switchboard", the word becomes a call button for this number. Leave empty
   // to turn that off.
   SWITCH_NUMBER: "0287383000",
+
+  // The original guide, linked as "Open the full guide" for anything this copy misses.
+  SOURCE_URL: "https://drive.google.com/file/d/1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756/view",
+
+  // Who looks after this site, shown on the About page. Leave empty to hide.
+  MAINTAINER: "",          // e.g. "Jane Citizen, PGY2 (JMO Committee)"
+  CONTACT: "",             // an email address or other way to reach them
+
+  // Warn on the home page when the weekly copy hasn't run for this many days.
+  STALE_DAYS: 10,
 };

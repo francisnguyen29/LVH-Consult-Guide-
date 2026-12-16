@@ -171,7 +171,7 @@ let index = fs.readFileSync(indexPath, "utf8");
 const links = guide.specialties.map((s) => `<li><a href="/${esc(s.id)}">${esc(s.name)}</a></li>`).join("");
 index = index.replace("</title>", `</title>\n<link rel="canonical" href="${esc(SITE)}/">`);
 index = index.replace(/<div id="app">[\s\S]*?<\/div>/, `<div id="app">
-  <main class="wrap" id="main"><h1 class="section-title">Specialties</h1><ul class="grid" style="margin-top:12px">${links}</ul>
+  <main class="wrap" id="main"><h1 class="section-title">Specialties</h1><ul class="grid mt12">${links}</ul>
   <noscript><p class="pad">Search and checklists need JavaScript turned on.</p></noscript></main>
 </div>`);
 fs.writeFileSync(indexPath, index);

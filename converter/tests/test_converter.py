@@ -196,3 +196,63 @@ def test_summary(guide_docx, redactor):
     out = summarise(a, b)
     assert "Contacts changed: Testology" in out
     assert "Specialties removed: Drug Approvals" in out
+
+
+# ---------- content checks ----------------------------------------------
+
+def test_content_checks(guide_docx, redactor):
+    from guards import content_checks
+    data = convert(guide_docx, None, redactor)
+    assert content_checks(data["specialties"]) == ([], [])
+    s = data["specialties"][0]
+    s["contacts"]["inHours"]["label"] = "In hours (0830-17000)"
+    s["contacts"]["afterHours"]["lines"].append("Fellow mobile 0400 000 00")
+    s["contacts"]["afterHours"]["lines"].append("Desk 501023")
+    s["contacts"]["afterHours"]["lines"].append("Ward (see note")
+    fails, warns = content_checks(data["specialties"])
+    assert any("in-hours times" in f for f in fails)
+    assert any("mobile with 9 digits" in f for f in fails)
+    assert any("6-digit number" in f for f in fails)
+    assert warns and "unbalanced brackets" in warns[0]
+    assert any("in-hours times" in r for r in check(data, names=FAKE_NAMES))
+
+
+def test_content_checks_accept_normal_numbers(guide_docx, redactor):
+    from guards import content_checks
+    data = convert(guide_docx, None, redactor)
+    s = data["specialties"][0]
+    s["contacts"]["inHours"]["label"] = "In hours (0830- 1630)"
+    s["contacts"]["afterHours"]["lines"] += [
+        "Reg 0400 000 000 or +61 400 000 000", "Ext 86636 / 51352 51353", "Switch (02) 8738 3000",
+        "Speed dial 2222, pager #4321", "Landline 0287383000"]
+    assert content_checks(data["specialties"])[0] == []
+
+
+# ---------- "what changed" block -----------------------------------------
+
+def test_changes_block(guide_docx, redactor, tmp_path):
+    from summarise import changes, main as summarise_main
+    a = convert(guide_docx, "x", redactor)
+    b = json.loads(json.dumps(a))
+    first = b["specialties"][0]
+    old_line = first["contacts"]["inHours"]["lines"][0]
+    first["contacts"]["inHours"]["lines"][0] = "Ward Consults: 86000"
+    ch = changes(a, b)
+    entry = ch["contacts"][0]
+    assert entry["id"] == first["id"]
+    assert entry["added"] == ["In hours: Ward Consults: 86000"]
+    assert entry["removed"] == ["In hours: " + old_line]
+    assert changes(None, b) is None
+
+    old_p, new_p, out_p = tmp_path / "old.json", tmp_path / "new.json", tmp_path / "out.json"
+    old_p.write_text(json.dumps(a)); new_p.write_text(json.dumps(b))
+    summarise_main([str(old_p), str(new_p), "--write", str(out_p)])
+    written = json.loads(out_p.read_text())
+    assert written["changes"]["contacts"][0]["id"] == first["id"]
+
+    # Next week, nothing changed: the last changes are kept, only synced_at moves.
+    c = json.loads(json.dumps(b)); c["synced_at"] = "later"
+    new_p.write_text(json.dumps(c))
+    summarise_main([str(out_p), str(new_p), "--write", str(tmp_path / "out2.json")])
+    again = json.loads((tmp_path / "out2.json").read_text())
+    assert again["changes"] == written["changes"] and again["synced_at"] == "later"

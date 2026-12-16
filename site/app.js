@@ -55,6 +55,7 @@
       external: ["M14 4h6v6", "M20 4l-9 9", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"],
       book: ["M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z", "M4 21V5"],
       x: ["M18 6L6 18", "M6 6l12 12"],
+      star: ["M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"],
       share: ["M12 3v12", "M8 7l4-4 4 4", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"],
       download: ["M12 3v12", "M7 10l5 5 5-5", "M5 21h14"],
     }[name];
@@ -155,7 +156,11 @@
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
       h("div", { class: "links" }, correctionLink(subject),
+        sourceLink("Full original guide"),
         onAbout ? null : h("a", { href: "/#/about" }, "About this guide")));
+  }
+  function sourceLink(text) {
+    return CFG.SOURCE_URL ? h("a", { href: CFG.SOURCE_URL, target: "_blank", rel: "noopener" }, text) : null;
   }
   function render(nodes, focusTitle) {
     nowUpdater = null;
@@ -310,7 +315,7 @@
   function installSteps() {
     return h("section", { class: "card prose", id: "install" },
       h("h2", null, "Add to your home screen"),
-      h("p", { style: "margin-top:8px" }, isInstalled()
+      h("p", { class: "mt8" }, isInstalled()
         ? "You’re using the home-screen version. It works with no signal and updates itself each week."
         : "Once added, the guide opens like an app, full screen, and works with no signal."),
       isInstalled() ? null : [installButton(), stepsList()]);
@@ -322,15 +327,42 @@
     try {
       var parts = new Intl.DateTimeFormat("en-AU", {
         timeZone: "Australia/Sydney", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        year: "numeric", month: "numeric", day: "numeric",
       }).formatToParts(new Date());
       var get = function (t) { var x = parts.find(function (p) { return p.type === t; }); return x ? x.value : ""; };
       var day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
-      return { day: day, mins: (parseInt(get("hour"), 10) % 24) * 60 + parseInt(get("minute"), 10) };
+      return { day: day, mins: (parseInt(get("hour"), 10) % 24) * 60 + parseInt(get("minute"), 10),
+        y: +get("year"), m: +get("month"), d: +get("day") };
     } catch (e) {
       var d = new Date();
-      return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes() };
+      return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes(), y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
     }
   }
+  // NSW public holidays (state-wide ones), worked out for any year: no list to keep up to date.
+  function nswHolidays(y) {
+    function day(m, d) { return new Date(Date.UTC(y, m - 1, d)); }
+    function key(dt) { return (dt.getUTCMonth() + 1) + "-" + dt.getUTCDate(); }
+    function plus(dt, n) { return new Date(dt.getTime() + n * 864e5); }
+    function nthMonday(m, n) { var d = day(m, 1); while (d.getUTCDay() !== 1) d = plus(d, 1); return plus(d, 7 * (n - 1)); }
+    function moved(dt) { var w = dt.getUTCDay(); return w === 6 ? plus(dt, 2) : w === 0 ? plus(dt, 1) : dt; }
+    // Easter Sunday (Gregorian computus)
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4,
+      f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), hh = (19 * a + b - dd - g + 15) % 30,
+      i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - hh - k) % 7, mm = Math.floor((a + 11 * hh + 22 * l) / 451),
+      em = Math.floor((hh + l - 7 * mm + 114) / 31), ed = ((hh + l - 7 * mm + 114) % 31) + 1;
+    var easter = day(em, ed);
+    var list = [day(1, 1), moved(day(1, 1)), day(1, 26), moved(day(1, 26)),
+      plus(easter, -2), plus(easter, -1), easter, plus(easter, 1),
+      day(4, 25), nthMonday(6, 2), nthMonday(10, 1), day(12, 25), day(12, 26)];
+    var xmas = day(12, 25).getUTCDay();
+    if (xmas === 6) list.push(day(12, 27), day(12, 28));      // Sat: Mon and Tue off
+    else if (xmas === 0) list.push(day(12, 27));              // Sun: Boxing Day Mon, plus Tue
+    else if (xmas === 5) list.push(day(12, 28));              // Boxing Day Sat: Mon off
+    var out = {};
+    list.forEach(function (dt) { out[key(dt)] = true; });
+    return out;
+  }
+  function isPublicHoliday(now) { return !!now.y && !!nswHolidays(now.y)[now.m + "-" + now.d]; }
   // The specialty's own in-hours window from its label, e.g. "In hours (0830-1630)".
   // 24-hour services return null (no "now" marker). Anything unclear uses 0800-1700.
   function hoursWindow(label) {
@@ -343,7 +375,7 @@
     return { start: start, end: end };
   }
   function isAfterHours(win, now) {
-    if (now.day === 0 || now.day === 6) return true;
+    if (now.day === 0 || now.day === 6 || isPublicHoliday(now)) return true;
     return now.mins < win.start || now.mins >= win.end;
   }
   var nowUpdater = null;
@@ -352,23 +384,84 @@
     if (nowUpdater && document.visibilityState === "visible") nowUpdater();
   });
 
-  /* ---------- recently viewed (this phone only) ---------- */
-  var RECENT_KEY = "lvh-recent", RECENT_MAX = 4;
-  function readRecent() {
-    try { var v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  /* ---------- pinned and recently viewed (this phone only) ---------- */
+  var RECENT_KEY = "lvh-recent", PIN_KEY = "lvh-pinned", RECENT_MAX = 4;
+  function readList(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  function writeRecent(list) {
-    try { if (list.length) localStorage.setItem(RECENT_KEY, JSON.stringify(list)); else localStorage.removeItem(RECENT_KEY); }
+  function writeList(key, list) {
+    try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); }
     catch (e) { /* private mode or storage off: just don't remember */ }
   }
+  function readRecent() { return readList(RECENT_KEY); }
+  function writeRecent(list) { writeList(RECENT_KEY, list); }
   function rememberViewed(id) {
     writeRecent([id].concat(readRecent().filter(function (x) { return x !== id; })).slice(0, RECENT_MAX));
   }
-  function recentSpecialties() {
-    return readRecent().map(function (id) {
+  function isPinned(id) { return readList(PIN_KEY).indexOf(id) !== -1; }
+  function togglePin(id) {
+    var list = readList(PIN_KEY).filter(function (x) { return x !== id; });
+    if (list.length === readList(PIN_KEY).length) list.push(id);
+    writeList(PIN_KEY, list);
+    return list.indexOf(id) !== -1;
+  }
+  function specialtiesFor(ids) {
+    return ids.map(function (id) {
       return guide.specialties.find(function (s) { return s.id === id; });
     }).filter(Boolean);
+  }
+  function recentSpecialties() {
+    var pinned = readList(PIN_KEY);
+    return specialtiesFor(readRecent().filter(function (id) { return pinned.indexOf(id) === -1; }));
+  }
+
+  /* ---------- freshness and "what changed" ---------- */
+  function daysSince(iso) {
+    var t = Date.parse(iso || "");
+    return isNaN(t) ? null : (Date.now() - t) / 864e5;
+  }
+  var CHANGES_SHOWN_DAYS = 14;
+  function recentChanges() {
+    var ch = guide.changes;
+    if (!ch) return null;
+    var age = daysSince(ch.date + "T00:00:00+10:00");
+    return age !== null && age <= CHANGES_SHOWN_DAYS ? ch : null;
+  }
+  function freshness() {
+    var stale = daysSince(guide.synced_at);
+    var limit = CFG.STALE_DAYS || 10;
+    if (stale !== null && stale > limit) {
+      return h("div", { class: "stale", role: "alert" }, icon("warn", 18),
+        h("span", null, h("strong", null, "This copy may be out of date."),
+          " It was last checked against the guide on " + fmtDate(guide.synced_at) +
+          ". Numbers may have changed. ", sourceLink("Open the full guide")));
+    }
+    return h("p", { class: "fresh" }, "Guide updated " + fmtDate(guide.source_modified) +
+      " · checked " + fmtDate(guide.synced_at));
+  }
+  function changesCard() {
+    var ch = recentChanges();
+    if (!ch || !(ch.contacts.length || ch.added.length || ch.removed.length)) return null;
+    var items = [];
+    if (ch.contacts.length) items.push(h("li", null, "Contacts changed: ",
+      ch.contacts.map(function (c, i) { return [i ? ", " : "", h("a", specialtyLink(c.id), c.name)]; })));
+    if (ch.added.length) items.push(h("li", null, "New: " + ch.added.join(", ")));
+    if (ch.removed.length) items.push(h("li", null, "Removed: " + ch.removed.join(", ")));
+    return h("section", { class: "card changes", "aria-labelledby": "changes-h" },
+      h("h2", { id: "changes-h" }, "What changed on " + fmtDate(ch.date)),
+      h("ul", { class: "bullets" }, items));
+  }
+  function changeNote(id) {
+    var ch = recentChanges();
+    var c = ch && ch.contacts.find(function (x) { return x.id === id; });
+    if (!c) return null;
+    return h("details", { class: "card change-note" },
+      h("summary", null, h("span", null, h("strong", null, "Contacts changed on " + fmtDate(ch.date)), " · see what changed")),
+      h("div", null,
+        c.added.length ? [h("p", { class: "subhead" }, "Now in the guide"), bullets(c.added)] : null,
+        c.removed.length ? [h("p", { class: "subhead" }, "No longer in the guide"), h("ul", { class: "bullets was" },
+          c.removed.map(function (t) { return h("li", null, t); }))] : null));
   }
 
   /* ---------- screens ---------- */
@@ -419,6 +512,13 @@
           },
         }, t[1]);
       }));
+      var pinned = specialtiesFor(readList(PIN_KEY));
+      if (pinned.length) {
+        add(body, h("section", { class: "recent", "aria-labelledby": "pinned-h" },
+          h("div", { class: "recent-head" }, h("h2", { class: "section-title", id: "pinned-h" }, "Pinned")),
+          h("ul", { class: "grid recent-list pinned-list" },
+            pinned.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), icon("star", 14), s.name)); }))));
+      }
       var recent = recentSpecialties();
       if (recent.length) {
         add(body, h("section", { class: "recent", "aria-labelledby": "recent-h" },
@@ -456,6 +556,8 @@
         h("a", { class: "tile", href: "/#/refer" }, h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
         h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
           h("strong", null, icon("phone", 14), "Phone numbers", icon("external", 13)), h("span", null, "Opens lvhjmo.org"))),
+      freshness(),
+      changesCard(),
       body,
       footer(""));
     render([
@@ -508,7 +610,13 @@
     }
     markNow();
 
-    var parts = [contactsCard];
+    var pinBtn = h("button", { type: "button", class: "pin", "aria-pressed": isPinned(s.id) ? "true" : "false",
+      onclick: function () {
+        var on = togglePin(s.id);
+        pinBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        pinBtn.lastChild.textContent = on ? "Pinned to home" : "Pin to home";
+      } }, icon("star", 16), h("span", null, isPinned(s.id) ? "Pinned to home" : "Pin to home"));
+    var parts = [h("div", { class: "pin-row" }, pinBtn), changeNote(s.id), contactsCard];
     if (s.notes && s.notes.length) parts.push(h("div", { class: "pad" }, notes(s.notes)));
 
     if (isStandard(s)) {
@@ -613,21 +721,25 @@
       h("main", { class: "wrap", id: "main" },
         h("section", { class: "card prose" },
           h("h2", null, "What this is"),
-          h("p", { style: "margin-top:8px" }, "A phone-friendly version of the JMO Specialty Consult & Referral Guide for Liverpool Hospital: who to call for each specialty, the eMR pathway, what to have ready, and when to escalate. For general phone numbers, use ",
+          h("p", { class: "mt8" }, "A phone-friendly version of the JMO Specialty Consult & Referral Guide for Liverpool Hospital: who to call for each specialty, the eMR pathway, what to have ready, and when to escalate. For general phone numbers, use ",
             h("a", { href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" }, "lvhjmo.org"), "."),
-          h("p", null, DISCLAIMER)),
+          h("p", null, DISCLAIMER),
+          CFG.SOURCE_URL ? h("p", null, "If something here looks incomplete, ", sourceLink("open the full original guide"), ".") : null,
+          CFG.MAINTAINER ? h("p", null, "Maintained by " + CFG.MAINTAINER + ".",
+            CFG.CONTACT ? [" Contact: ", /@/.test(CFG.CONTACT)
+              ? h("a", { href: "mailto:" + CFG.CONTACT }, CFG.CONTACT) : CFG.CONTACT, "."] : null) : null),
         h("section", { class: "card prose" },
           h("h2", null, "How it updates"),
-          h("p", { style: "margin-top:8px" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
+          h("p", { class: "mt8" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
           h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
-          h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, and all weekend, its after-hours contacts move to the top and are marked “Now” (Sydney time). Public holidays aren’t detected, so check the hours yourself."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. The last few specialties you opened are remembered on this phone only, to list them on the home page; tap Clear there to forget them.")),
+          h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin, and the last few you opened, are remembered on this phone only to list them on the home page; nothing leaves your phone.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),
-          h("p", { class: "small", style: "margin-top:4px" }, "As listed in the guide."),
+          h("p", { class: "small mt4" }, "As listed in the guide."),
           h("ul", { class: "plain" }, guide.resources.map(function (t) { return h("li", null, t); }))) : null,
         footer("", true)),
     ], true);
@@ -636,7 +748,8 @@
 
   function notFound() {
     render([header({ back: "/#/", title: "Not found" }),
-      h("main", { class: "wrap" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "/#/" }, "Go to all specialties")))], true);
+      h("main", { class: "wrap", id: "main" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "/#/" }, "Go to all specialties")))], true);
+    document.title = "Not found · LVH Consult Guide";
   }
 
   /* ---------- router ---------- */

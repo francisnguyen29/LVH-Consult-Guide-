@@ -69,6 +69,10 @@ jobs:
           drop=""
           [ "${{ inputs.allow_big_drop }}" = "true" ] && drop="--allow-big-drop"
           python converter/guards.py "$RUNNER_TEMP/guide.json" $prev --site _site $drop | tee "$RUNNER_TEMP/guards.txt"
+          # Warnings don't stop the sync; list them on the run's summary page.
+          if grep -q "^GUARD WARNING" "$RUNNER_TEMP/guards.txt"; then
+            { echo "### Worth a look in the guide (not blocking)"; grep "^GUARD WARNING" "$RUNNER_TEMP/guards.txt" | sed 's/^GUARD WARNING: /- /'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
           rm -f "$RUNNER_TEMP/reason.txt"
 
       - name: What changed?
@@ -82,15 +86,20 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # Commits every week, even when the guide didn't change: the new synced_at is how
+      # the app knows the weekly copy is still working (it warns after 10 days without one).
       - name: Commit the new guide
-        if: steps.summary.outputs.changed == 'true'
         run: |
-          python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" --changelog CHANGELOG.md > /dev/null
-          cp "$RUNNER_TEMP/guide.json" data/guide.json
+          if [ "${{ steps.summary.outputs.changed }}" = "true" ]; then
+            python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" --changelog CHANGELOG.md > /dev/null
+            { echo "Sync guide ($(cut -c1-10 "$RUNNER_TEMP/modified.txt"))"; echo; cat "$RUNNER_TEMP/summary.txt"; } > "$RUNNER_TEMP/msg.txt"
+          else
+            echo "Weekly check: no changes in the guide" > "$RUNNER_TEMP/msg.txt"
+          fi
+          python converter/summarise.py data/guide.json "$RUNNER_TEMP/guide.json" --write data/guide.json > /dev/null
           git config user.name "consult-guide-sync[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/guide.json CHANGELOG.md
-          { echo "Sync guide ($(cut -c1-10 "$RUNNER_TEMP/modified.txt"))"; echo; cat "$RUNNER_TEMP/summary.txt"; } > "$RUNNER_TEMP/msg.txt"
           git commit -F "$RUNNER_TEMP/msg.txt"
           git push
 

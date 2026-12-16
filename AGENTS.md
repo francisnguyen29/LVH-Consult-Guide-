@@ -37,8 +37,8 @@ personal username). Don't re-add a Pages deploy.
 5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
    names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
 6. **No SWSLHD / NSW Health branding, no login, analytics, cookies or trackers.**
-   Checklist ticks stay in memory only. The one thing stored is `lvh-recent` in localStorage:
-   the ids of the last 4 specialties opened, for the home page's "Recently viewed" (Clear wipes it).
+   Checklist ticks stay in memory only. The only things stored (localStorage, never sent anywhere)
+   are `lvh-pinned` (specialties pinned to home) and `lvh-recent` (last 4 opened).
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
 8. 04 numbers are hospital-issued phones: keep them and keep them tappable.
@@ -116,9 +116,27 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - A specialty's in-hours window comes from its own label ("In hours (0830-1630)"); unclear labels
   use 0800-1700, and "24 hours" or "0800-0800" get no marker. Outside the window and all weekend,
   After hours moves to the top with a "Now" badge (Sydney time via `Intl`, re-checked every minute).
-  Public holidays are not detected. Nothing is ever hidden.
+  NSW public holidays count as after hours (`nswHolidays()` in app.js works them out for any year,
+  Easter included). Nothing is ever hidden.
 - Every "Switch"/"switchboard" in the guide text becomes a call pill for `SWITCH_NUMBER` in
   `site/config.js` (02 8738 3000). The word stays as written. This is app-only, not in tel.js/phones.py.
+
+## Freshness, "What changed" and sync checks
+- The sync commits every week, even with no change ("Weekly check: no changes in the guide"), so
+  `synced_at` stays current. The home page shows "Guide updated … · checked …" and turns into a
+  red "may be out of date" warning when `synced_at` is older than `STALE_DAYS` (config.js, 10).
+- `summarise.py --write` adds a `changes` block to guide.json: per specialty, the contact lines
+  added and removed. The app shows it for 14 days (home card + a note on the specialty page).
+  A no-change week keeps the previous block.
+- `guards.py` `content_checks()` stops the sync (site keeps the last good copy) on in-hours times
+  it can't read or numbers that can't be real (9-digit mobiles, 6-7 digit runs…). Unbalanced
+  brackets are only warnings, listed on the Action run's summary page.
+
+## Security headers
+- `vercel.json` sends a strict Content-Security-Policy: only this site's own scripts, styles,
+  fonts and images. **No inline `<script>`, no `style="…"` attributes** (use a class in
+  styles.css; `.mt4`/`.mt8` exist for spacing). Links out (Form, Drive, lvhjmo) are fine.
+- `site/404.html` is served by Vercel for unknown addresses.
 
 ## Phone gotchas (learnt the hard way)
 
@@ -144,6 +162,7 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **Correction form:** Google Form, pre-filled link in `site/config.js` `FEEDBACK_URL`
   (`PAGE_NAME` is replaced with the current page's name).
 - **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
+- **Original guide link:** `SOURCE_URL`. **Maintainer shown on About:** `MAINTAINER`, `CONTACT` (empty = hidden).
 
 ## Correction reports automation
 
