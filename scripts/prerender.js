@@ -138,7 +138,7 @@ function specialtyBody(s) {
       byKind(s, "urgent").map((u) => bullets(u.items) + notes(u.notes)).join("") + `</section>`;
     html += `<section class="card define"><h2>Your question in one sentence</h2>` +
       byKind(s, "define").map((d) => d.items.map((t) => `<p>${rich(t)}</p>`).join("") + notes(d.notes)).join("") + `</section>`;
-    html += `<details class="card checklist" open><summary><h2>Have ready before you call</h2><span class="count-wrap">${CHEVRON_SVG}</span></summary><div>` +
+    html += `<details class="card checklist"><summary><h2>Have ready before you call</h2><span class="count-wrap">${CHEVRON_SVG}</span></summary><div>` +
       byKind(s, "results").concat(byKind(s, "exam")).map((sec) =>
         `<p class="subhead">${esc(sec.title)}</p>${bullets(sec.items)}${notes(sec.notes)}`).join("") + `</div></details>`;
     byKind(s, "history").concat(s.sections.filter((x) => x.kind === "other")).forEach((sec) => {

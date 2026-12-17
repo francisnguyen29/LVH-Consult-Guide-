@@ -747,6 +747,7 @@
     // Mark which block applies right now (Sydney time); after hours and on weekends,
     // the after-hours block moves to the top. Nothing is hidden.
     var win = hoursWindow(c.inHours && c.inHours.label);
+    var lastAfter = null;
     function markNow() {
       [inBlock, afterBlock].forEach(function (b) {
         if (!b) return;
@@ -756,9 +757,16 @@
       if (!win || !inBlock || !afterBlock) return;
       var after = isAfterHours(win, sydneyNow());
       var cur = after ? afterBlock : inBlock;
+      var other = after ? inBlock : afterBlock;
       contactsCard.insertBefore(cur, contactsCard.firstChild);
       cur.classList.add("is-now");
       cur.querySelector(".card-head h2").appendChild(h("span", { class: "now" }, "Now"));
+      // Open the active block and collapse the inactive one on first load or when the window flips.
+      if (lastAfter !== after) {
+        cur.open = true;
+        other.open = false;
+        lastAfter = after;
+      }
     }
     markNow();
 
@@ -810,7 +818,7 @@
         ticks = 0; updateCount();
       } }, "Reset");
       var n = 0;
-      parts.push(h("details", { class: "card checklist", open: true, "aria-labelledby": "chk-h" },
+      parts.push(h("details", { class: "card checklist", "aria-labelledby": "chk-h" },
         h("summary", null, h("h2", { id: "chk-h" }, "Have ready before you call"),
           h("span", { class: "count-wrap" }, reset, counter, icon("chevron", 18))),
         h("div", null, checkSecs.map(function (sec) {
