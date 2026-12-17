@@ -119,9 +119,9 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
   weekend, and on NSW public holidays (`nswHolidays()` in app.js), After hours moves to the top with a
   "Now" badge (Sydney time via `Intl`, re-checked every minute). Nothing is ever hidden.
 - Every "Switch"/"switchboard" in the guide text becomes a call pill for `SWITCH_NUMBER` in
-  `site/config.js` (02 8738 3000), **except** on lines naming another hospital (Fairfield,
-  Campbelltown, Bankstown, Bowral, Camden). The word stays as written. This is app-only, not in
-  tel.js/phones.py.
+  `site/config.js` (02 8738 3000), or for the hospital(s) named on the line via `OTHER_SWITCHES`
+  (Fairfield 02 9616 8111, Campbelltown 02 4634 3000, Bankstown 02 9722 8000; other unconfigured
+  hospitals like Bowral/Camden stay plain text). This is app-only, not in tel.js/phones.py.
 - `SEARCH_ALIASES` in `site/app.js` maps common JMO abbreviations (`o&g`, `id`, `ir`, `icu`, `geris`,
   `nephrology`, `maxfax`, `aps`, `mtp`, `ctvs`, etc.) for search ranking only; clinical text is never altered.
 

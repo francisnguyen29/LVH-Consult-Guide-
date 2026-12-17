@@ -28,6 +28,9 @@ vm.runInNewContext(fs.readFileSync(path.join(root, "site/tel.js"), "utf8"), ctx)
 const CFG = ctx.window.APP_CONFIG || {};
 const splitLine = ctx.window.ConsultTel.splitLine;
 const SWITCH = (CFG.SWITCH_NUMBER || "").replace(/\s/g, "");
+const OTHER_SWITCHES = Object.keys(CFG.OTHER_SWITCHES || {}).map((name) => ({
+  name, num: String(CFG.OTHER_SWITCHES[name] || "").replace(/\s/g, ""), re: new RegExp("\\b" + name + "\\b", "i"),
+})).filter((x) => x.num);
 const OTHER_HOSP = /\b(fairfield|campbelltown|bankstown|bowral|camden)\b/i;
 const DESK_ONLY_RE = /\b([45]\d{4}|SD\s*\d{4}|2222)\b/i;
 
@@ -42,23 +45,40 @@ const RESERVED = new Set(["index", "data", "icons", "fonts", "sitemap", "robots"
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const PHONE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 
-function switchHtml(text) {
-  if (!SWITCH) return esc(text);
-  const dials = SWITCH.length === 10 ? ` (${SWITCH.slice(0, 2)}) ${SWITCH.slice(2, 6)} ${SWITCH.slice(6)}` : ` ${SWITCH}`;
+const fmtDial = (num) => num.length === 10 ? ` (${num.slice(0, 2)}) ${num.slice(2, 6)} ${num.slice(6)}` : ` ${num}`;
+function lineSwitches(line) {
+  const hits = [];
+  for (const sw of OTHER_SWITCHES) {
+    const m = sw.re.exec(line);
+    if (m) hits.push({ name: sw.name, num: sw.num, idx: m.index });
+  }
+  if (hits.length) return hits.sort((a, b) => a.idx - b.idx);
+  if (OTHER_HOSP.test(line)) return [];
+  return SWITCH ? [{ name: "Liverpool", num: SWITCH }] : [];
+}
+function switchHtml(text, targets) {
+  if (!targets || !targets.length) return esc(text);
   const re = /\bswitch(?:board)?\b/gi;
   let out = "", pos = 0, m;
   while ((m = re.exec(text))) {
     if (m.index > pos) out += esc(text.slice(pos, m.index));
-    out += `<a class="tel" href="tel:${esc(SWITCH)}" aria-label="${esc("Call Liverpool switchboard, dials" + dials)}">${PHONE_SVG}${esc(m[0])}</a>`;
+    if (targets.length === 1) {
+      const t = targets[0];
+      out += `<a class="tel" href="tel:${esc(t.num)}" aria-label="${esc("Call " + t.name + " switchboard, dials" + fmtDial(t.num))}">${PHONE_SVG}${esc(m[0])}</a>`;
+    } else {
+      out += targets.map((t) =>
+        `<a class="tel" href="tel:${esc(t.num)}" aria-label="${esc("Call " + t.name + " switchboard, dials" + fmtDial(t.num))}">${PHONE_SVG}${esc(t.name + " " + m[0])}</a>`
+      ).join(" / ");
+    }
     pos = m.index + m[0].length;
   }
   if (pos < text.length) out += esc(text.slice(pos));
   return out;
 }
 function rich(line) {
-  const noSwitch = OTHER_HOSP.test(line);
+  const targets = lineSwitches(line);
   return splitLine(line).map((p) => {
-    if (!p.tel) return noSwitch ? esc(p.text) : switchHtml(p.text);
+    if (!p.tel) return switchHtml(p.text, targets);
     let label = "Call " + p.text;
     if (p.tel.indexOf("tel:02") === 0 && p.text.replace(/\D/g, "").length === 5) {
       label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);

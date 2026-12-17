@@ -82,13 +82,32 @@
   /* ---------- phone numbers (rule lives in tel.js) ---------- */
   var splitLine = window.ConsultTel.splitLine;
   var SWITCH = (CFG.SWITCH_NUMBER || "").replace(/\s/g, "");
+  var OTHER_SWITCHES = Object.keys(CFG.OTHER_SWITCHES || {}).map(function (name) {
+    return { name: name, num: String(CFG.OTHER_SWITCHES[name] || "").replace(/\s/g, ""), re: new RegExp("\\b" + name + "\\b", "i") };
+  }).filter(function (x) { return x.num; });
   var OTHER_HOSP = /\b(fairfield|campbelltown|bankstown|bowral|camden)\b/i;
   var DESK_ONLY_RE = /\b([45]\d{4}|SD\s*\d{4}|2222)\b/i;
+  function fmtDial(num) {
+    return num.length === 10 ? " (" + num.slice(0, 2) + ") " + num.slice(2, 6) + " " + num.slice(6) : " " + num;
+  }
+  function lineSwitches(line) {
+    var hits = [];
+    OTHER_SWITCHES.forEach(function (sw) {
+      var m = sw.re.exec(line);
+      if (m) hits.push({ name: sw.name, num: sw.num, idx: m.index });
+    });
+    if (hits.length) {
+      hits.sort(function (a, b) { return a.idx - b.idx; });
+      return hits;
+    }
+    if (OTHER_HOSP.test(line)) return [];
+    return SWITCH ? [{ name: "Liverpool", num: SWITCH }] : [];
+  }
   function richText(line) {
-    var noSwitch = OTHER_HOSP.test(line);
+    var targets = lineSwitches(line);
     var out = [];
     splitLine(line).forEach(function (p) {
-      if (!p.tel) { out = out.concat(noSwitch ? [p.text] : switchText(p.text)); return; }
+      if (!p.tel) { out = out.concat(switchText(p.text, targets)); return; }
       var label = "Call " + p.text;
       if (p.tel.indexOf("tel:02") === 0 && p.text.replace(/\D/g, "").length === 5) {
         label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
@@ -97,16 +116,24 @@
     });
     return out;
   }
-  // "Switch" / "switchboard" -> a call button for the Liverpool Hospital switchboard
-  // (skipped when the line names another hospital such as Fairfield or Campbelltown).
-  function switchText(text) {
-    if (!SWITCH) return [text];
+  // "Switch" / "switchboard" -> call button(s) for Liverpool, or for the hospital(s)
+  // named on the line (Fairfield, Campbelltown, Bankstown).
+  function switchText(text, targets) {
+    if (!targets || !targets.length) return [text];
     var out = [], re = /\bswitch(?:board)?\b/gi, pos = 0, m;
-    var dials = SWITCH.length === 10 ? " (" + SWITCH.slice(0, 2) + ") " + SWITCH.slice(2, 6) + " " + SWITCH.slice(6) : " " + SWITCH;
     while ((m = re.exec(text))) {
       if (m.index > pos) out.push(text.slice(pos, m.index));
-      out.push(h("a", { class: "tel", href: "tel:" + SWITCH, "aria-label": "Call Liverpool switchboard, dials" + dials },
-        icon("phone", 14), m[0]));
+      if (targets.length === 1) {
+        var t = targets[0];
+        out.push(h("a", { class: "tel", href: "tel:" + t.num, "aria-label": "Call " + t.name + " switchboard, dials" + fmtDial(t.num) },
+          icon("phone", 14), m[0]));
+      } else {
+        targets.forEach(function (t, i) {
+          if (i) out.push(" / ");
+          out.push(h("a", { class: "tel", href: "tel:" + t.num, "aria-label": "Call " + t.name + " switchboard, dials" + fmtDial(t.num) },
+            icon("phone", 14), t.name + " " + m[0]));
+        });
+      }
       pos = m.index + m[0].length;
     }
     if (pos < text.length) out.push(text.slice(pos));

@@ -18,6 +18,14 @@ window.APP_CONFIG = {
   // to turn that off.
   SWITCH_NUMBER: "0287383000",
 
+  // Other SWSLHD hospital switchboards, used when a line names that hospital
+  // alongside "Switch" (e.g. HITH Fairfield / Campbelltown / Bankstown).
+  OTHER_SWITCHES: {
+    Fairfield: "0296168111",
+    Campbelltown: "0246343000",
+    Bankstown: "0297228000",
+  },
+
   // The original guide, linked as "Open the full guide" for anything this copy misses.
   SOURCE_URL: "https://drive.google.com/file/d/1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756/view",
 
