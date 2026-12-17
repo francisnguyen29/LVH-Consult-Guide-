@@ -150,11 +150,23 @@
     return h("a", { href: url, target: "_blank", rel: "noopener" }, "Report a correction");
   }
   function header(opts) {
+    var titleEl = h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title);
+    var subEl = opts.sub ? h("p", { class: "sub" }, opts.sub) : null;
+    if (!opts.back) {
+      return h("header", { class: "top" }, h("div", { class: "top-in" },
+        h("div", { class: "brand" },
+          h("img", { class: "crest", src: "/icons/crest.png", width: "40", height: "48", alt: "" }),
+          h("div", { class: "brand-txt" }, titleEl, subEl)),
+        opts.extra || null));
+    }
     return h("header", { class: "top" }, h("div", { class: "top-in" },
-      opts.back ? h("a", Object.assign({ class: "back" }, hashLink(opts.back)), icon("back", 16), opts.backText || "All specialties") : null,
+      h("div", { class: "top-bar" },
+        h("a", Object.assign({ class: "back" }, hashLink(opts.back)), icon("back", 16), opts.backText || "All specialties"),
+        h("a", Object.assign({ class: "crest-link", "aria-label": "LVH Consult Guide home" }, hashLink("/#/")),
+          h("img", { class: "crest-sm", src: "/icons/crest.png", width: "28", height: "34", alt: "" }))),
       opts.label ? h("span", { class: "group-label" }, opts.label) : null,
-      h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title),
-      opts.sub ? h("p", { class: "sub" }, opts.sub) : null,
+      titleEl,
+      subEl,
       opts.extra || null));
   }
   function footer(subject, onAbout) {

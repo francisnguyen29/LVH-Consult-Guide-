@@ -36,8 +36,8 @@ personal username). Don't re-add a Pages deploy.
 4. **Never commit the .docx** or the Google service-account JSON (`.gitignore` covers them).
 5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
    names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
-6. **No SWSLHD / NSW Health branding, no login, analytics, cookies or trackers.**
-   Checklist ticks stay in memory only. The only things stored (localStorage, never sent anywhere)
+6. **Keep the unofficial disclaimer ("Not endorsed by SWSLHD or NSW Health"); no login, analytics, cookies or trackers.**
+   The Liverpool Hospital shield crest is used in the header and app icons. Checklist ticks stay in memory only. The only things stored (localStorage, never sent anywhere)
    are `lvh-pinned` (specialties pinned to home) and `lvh-recent` (last 4 opened).
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.

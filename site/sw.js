@@ -14,6 +14,7 @@ var SHELL = [
   "/tel.js",
   "/manifest.webmanifest",
   "/fonts/inter-latin-wght.woff2",
+  "/icons/crest.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/apple-touch-icon.png",

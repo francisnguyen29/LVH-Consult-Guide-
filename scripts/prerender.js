@@ -193,7 +193,8 @@ for (const s of guide.specialties) {
   ids.add(s.id);
   const canonical = `${SITE}/${s.id}`;
   const body = `<header class="top"><div class="top-in">` +
-    `<a class="back" href="/#/g/${s.group === "surgical" || s.group === "medical" ? s.group : "other"}">All specialties</a>` +
+    `<div class="top-bar"><a class="back" href="/#/g/${s.group === "surgical" || s.group === "medical" ? s.group : "other"}">All specialties</a>` +
+    `<a class="crest-link" href="/#/" aria-label="LVH Consult Guide home"><img class="crest-sm" src="/icons/crest.png" width="28" height="34" alt=""></a></div>` +
     `<span class="group-label">${esc(GROUP_LABEL[s.group] || "")}</span>` +
     `<h1 class="title-lg" id="page-title">${esc(s.name)}</h1></div></header>` +
     `<main class="wrap" id="main">${specialtyBody(s)}${footer(s.name)}</main>`;
