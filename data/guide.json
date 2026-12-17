@@ -1,7 +1,7 @@
 {
  "title": "",
- "source_modified": "2026-12-12T03:24:05.416Z",
- "synced_at": "2026-12-12T03:38:22Z",
+ "source_modified": "2026-12-17T06:03:52.166Z",
+ "synced_at": "2026-12-17T15:49:19Z",
  "howToRefer": {
   "sections": [
    {
@@ -1273,7 +1273,7 @@
     "afterHours": {
      "label": "After hours",
      "lines": [
-      "As above- ASU/Emergency SD 2628"
+      "As above- ASU/Emergency SD 2638"
      ]
     },
     "pathway": {
@@ -1464,7 +1464,9 @@
      "title": "Examination / bedside findings",
      "kind": "exam",
      "items": [
-      "Sepsis observations • abdominal/flank or scrotal examination as appropriate • catheter function"
+      "Sepsis observations",
+      "abdominal/flank or scrotal examination as appropriate",
+      "catheter function"
      ],
      "notes": []
     },
@@ -2121,7 +2123,7 @@
       "Acute Pain Service: SD 2884 / Call 83170 (Non-urgent)",
       "Chronic Pain Service: 51352 / Switch",
       "Obstetrics Anaesthetics: SD 2735",
-      "Someone should always be holding the Duty Anaesthetist phone, if nil response go through switch"
+      "Someone should always be holding the Duty Anaesthetist phone, if nil response go through Switch"
      ]
     },
     "afterHours": {
@@ -2151,9 +2153,10 @@
      "title": "Before calling — key history and context",
      "kind": "history",
      "items": [
-      "Procedure, urgency, fasting, airway history and prior anaesthetic problems.",
+      "Procedure + Indication, urgency, fasting, airway history and prior anaesthetic problems.",
       "Cardiorespiratory comorbidities, OSA, exercise tolerance, drugs including anticoagulants and diabetes agents.",
-      "Pain: acute/chronic, baseline opioids, PRNs in last 24 h, multimodal strategies and response."
+      "Pain: acute/chronic, baseline opioids, PRNs in last 24 h, multimodal strategies and response.",
+      "Ensure Valid Group and Hold if indicated"
      ],
      "notes": []
     },
@@ -2408,7 +2411,7 @@
       "Mucosal involvement must be examined",
       "If rash is blanching or not, size of rash, evolvement and borders of said rash",
       "Consider eye exam to exclude eye involvement - often systemic issue affecting skin also",
-      "Absence of presence of Nikolsky sign"
+      "Absence or presence of Nikolsky sign"
      ],
      "notes": []
     },
@@ -2495,7 +2498,7 @@
       "Concurrent antihypertensives and anticoagulation",
       "Current fasting status",
       "If consulting NIR consider if recent neurological examination relevant",
-      "NHISS score and"
+      "NIHSS score and"
      ],
      "notes": []
     },
@@ -2764,7 +2767,8 @@
  ],
  "resources": [
   "1. “Consults & Referrals” — Central Coast Local Health District JMO Central",
-  "2. Charlotte Durand. “Referral Cheat Sheet”, created for Sunshine Coast University Hospital interns, 2019,"
+  "2. Charlotte Durand. “Referral Cheat Sheet”, created for Sunshine Coast University Hospital interns, 2019,",
+  "SWITCH: 87383000"
  ],
  "preamble": [],
  "index": {
@@ -2806,6 +2810,38 @@
    "Radiation Oncology",
    "Hospital in the Home (HITH)/ Remote Patient Monitoring (RPM)",
    "Drug Approvals"
+  ]
+ },
+ "changes": {
+  "date": "2026-12-18",
+  "added": [],
+  "removed": [],
+  "contacts": [
+   {
+    "id": "general-surgery-asu-trauma",
+    "name": "General Surgery / ASU/Trauma",
+    "added": [
+     "After hours: As above- ASU/Emergency SD 2638"
+    ],
+    "removed": [
+     "After hours: As above- ASU/Emergency SD 2628"
+    ]
+   },
+   {
+    "id": "anaesthetics-acute-pain-chronic-pain",
+    "name": "Anaesthetics / Acute Pain /Chronic Pain*",
+    "added": [
+     "In hours: Someone should always be holding the Duty Anaesthetist phone, if nil response go through Switch"
+    ],
+    "removed": [
+     "In hours: Someone should always be holding the Duty Anaesthetist phone, if nil response go through switch"
+    ]
+   }
+  ],
+  "other": [
+   "Urology",
+   "Dermatology",
+   "Interventional Radiology (Body IR and Neurointervention)"
   ]
  }
 }
