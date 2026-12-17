@@ -31,7 +31,7 @@ window.APP_CONFIG = {
 
   // Who looks after this site, shown on the About page. Leave empty to hide.
   MAINTAINER: "Jacky Lin (RMO)",
-  CONTACT: "",             // an email address or other way to reach them
+  CONTACT: "lvhconsultguide@gmail.com",
 
   // Warn on the home page when the weekly copy hasn't run for this many days.
   STALE_DAYS: 10,
