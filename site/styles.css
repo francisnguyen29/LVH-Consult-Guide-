@@ -398,11 +398,15 @@ details.card ul.bullets { margin-top: 0; }
 .stale svg { flex: none; color: var(--red); margin-top: 1px; }
 .stale a { color: var(--red-ink); font-weight: 700; }
 
-/* What changed */
-.changes h2 { font-size: 15px; font-weight: 700; }
-.changes .bullets { margin-top: 6px; }
-.change-note summary strong { color: var(--ink); }
-.change-note summary span { font-size: 14px; color: var(--muted); }
+/* What changed: a quiet link on the freshness line, opens in place */
+.fresh-changes summary {
+  list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap;
+}
+.fresh-changes summary::-webkit-details-marker { display: none; }
+.fresh-link { color: var(--link); text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
+.fresh-changes .bullets { padding-left: 18px; margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; }
+.fresh-changes .subhead { margin-top: 4px; }
+.change-note { margin-top: 2px; }
 .bullets.was li { color: var(--muted); }
 
 /* Pin & Share */

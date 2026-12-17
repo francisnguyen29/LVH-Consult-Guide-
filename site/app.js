@@ -527,7 +527,7 @@
     var age = daysSince(/^\d{4}-\d{2}-\d{2}$/.test(ch.date) ? ch.date + "T00:00:00Z" : ch.date);
     return age !== null && age <= CHANGES_SHOWN_DAYS + 0.5 ? ch : null;
   }
-  function freshness() {
+  function staleWarning() {
     var stale = daysSince(guide.synced_at);
     var limit = CFG.STALE_DAYS || 10;
     if (stale !== null && stale > limit) {
@@ -536,27 +536,33 @@
           " It was last checked against the guide on " + fmtDate(guide.synced_at) +
           ". Numbers may have changed. ", sourceLink("Open the full guide")));
     }
-    return h("p", { class: "fresh" }, "Guide updated " + fmtDate(guide.source_modified) +
-      " · checked " + fmtDate(guide.synced_at));
+    return null;
   }
-  function changesCard() {
+  function freshness() {
+    var line = "Guide updated " + fmtDate(guide.source_modified) + " · checked " + fmtDate(guide.synced_at);
+    var items = changeItems();
+    if (!items) return h("p", { class: "fresh" }, line);
+    // Recent changes tucked behind a small link on the freshness line.
+    return h("details", { class: "fresh fresh-changes" },
+      h("summary", null, line + " · ", h("span", { class: "fresh-link" }, "What changed")),
+      h("ul", { class: "bullets" }, items));
+  }
+  function changeItems() {
     var ch = recentChanges();
     if (!ch || !(ch.contacts.length || ch.added.length || ch.removed.length)) return null;
     var items = [];
-    if (ch.contacts.length) items.push(h("li", null, "Contacts changed: ",
+    if (ch.contacts.length) items.push(h("li", null, "Contacts changed " + fmtDate(ch.date) + ": ",
       ch.contacts.map(function (c, i) { return [i ? ", " : "", h("a", specialtyLink(c.id), c.name)]; })));
     if (ch.added.length) items.push(h("li", null, "New: " + ch.added.join(", ")));
     if (ch.removed.length) items.push(h("li", null, "Removed: " + ch.removed.join(", ")));
-    return h("section", { class: "card changes", "aria-labelledby": "changes-h" },
-      h("h2", { id: "changes-h" }, "What changed on " + fmtDate(ch.date)),
-      h("ul", { class: "bullets" }, items));
+    return items;
   }
   function changeNote(id) {
     var ch = recentChanges();
     var c = ch && ch.contacts.find(function (x) { return x.id === id; });
     if (!c) return null;
-    return h("details", { class: "card change-note" },
-      h("summary", null, h("span", null, h("strong", null, "Contacts changed on " + fmtDate(ch.date)), " · see what changed")),
+    return h("details", { class: "fresh fresh-changes change-note" },
+      h("summary", null, "Contacts updated " + fmtDate(ch.date) + " · ", h("span", { class: "fresh-link" }, "What changed")),
       h("div", null,
         c.added.length ? [h("p", { class: "subhead" }, "Now in the guide"), bullets(c.added)] : null,
         c.removed.length ? [h("p", { class: "subhead" }, "No longer in the guide"), h("ul", { class: "bullets was" },
@@ -655,9 +661,9 @@
         h("a", Object.assign({ class: "tile" }, hashLink("/#/refer")), h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
         h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
           h("strong", null, icon("phone", 14), "Phone numbers", icon("external", 13)), h("span", null, "Opens lvhjmo.org"))),
-      freshness(),
-      changesCard(),
+      staleWarning(),
       body,
+      freshness(),
       footer(""));
     render([
       header({ title: "LVH Consult Guide", sub: "Who to call, and what to have ready", extra: searchBox }),
