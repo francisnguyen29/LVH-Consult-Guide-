@@ -11,7 +11,7 @@
  *      Save and approve once.
  */
 
-var NOTIFY_EMAIL = "lvhconsultguide@gmail.com"; // comma-separated emails allowed
+var NOTIFY_EMAIL = "lvhconsultguide@gmail.com, francisnguyen29@gmail.com"; // comma-separated emails allowed
 var GUIDE_JSON_URL = "https://lvh-consult-guide.vercel.app/data/guide.json";
 var DRIVE_DOC_URL = "https://drive.google.com/file/d/1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756/view";
 
