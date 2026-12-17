@@ -712,8 +712,10 @@
       if (entry.label && entry.label.toLowerCase().indexOf(title.toLowerCase()) === 0) {
         hours = entry.label.slice(title.length).trim().replace(/^\((.*)\)$/, "$1");
       }
-      return h("div", { class: "block " + (cls || "") },
-        h("div", { class: "card-head" }, h("h2", null, title), hours ? h("span", { class: "hours" }, hours) : null),
+      return h("details", { class: "block " + (cls || ""), open: true },
+        h("summary", { class: "card-head" },
+          h("h2", null, title),
+          h("span", { class: "block-meta" }, hours ? h("span", { class: "hours" }, hours) : null, icon("chevron", 18))),
         h("div", { class: "clines" }, entry.lines.map(contactLine)));
     }
 
@@ -802,15 +804,16 @@
         counter.classList.toggle("done", ticks === total && total > 0);
         reset.hidden = ticks === 0;
       }
-      var reset = h("button", { type: "button", class: "reset", hidden: true, onclick: function () {
+      var reset = h("button", { type: "button", class: "reset", hidden: true, onclick: function (e) {
+        e.preventDefault(); e.stopPropagation();
         boxes.forEach(function (b) { b.checked = false; });
         ticks = 0; updateCount();
       } }, "Reset");
       var n = 0;
-      parts.push(h("section", { class: "card", "aria-labelledby": "chk-h" },
-        h("div", { class: "card-head" }, h("h2", { id: "chk-h" }, "Have ready before you call"),
-          h("span", { class: "count-wrap" }, reset, counter)),
-        checkSecs.map(function (sec) {
+      parts.push(h("details", { class: "card checklist", open: true, "aria-labelledby": "chk-h" },
+        h("summary", null, h("h2", { id: "chk-h" }, "Have ready before you call"),
+          h("span", { class: "count-wrap" }, reset, counter, icon("chevron", 18))),
+        h("div", null, checkSecs.map(function (sec) {
           return [h("p", { class: "subhead" }, sec.title),
             h("div", { class: "check" }, sec.items.map(function (t) {
               var idc = "c" + (n++);
@@ -822,7 +825,7 @@
               return h("label", { for: idc }, box, h("span", null, richText(t)));
             })),
             notes(sec.notes)];
-        })));
+        }))));
 
       var history_ = byKind(s, "history");
       var extras = s.sections.filter(function (x) { return x.kind === "other"; });

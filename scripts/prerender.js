@@ -44,6 +44,7 @@ const RESERVED = new Set(["index", "data", "icons", "fonts", "sitemap", "robots"
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const PHONE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+const CHEVRON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
 
 const fmtDial = (num) => num.length === 10 ? ` (${num.slice(0, 2)}) ${num.slice(2, 6)} ${num.slice(6)}` : ` ${num}`;
 function lineSwitches(line) {
@@ -103,9 +104,9 @@ function contactBlock(entry, title, cls) {
   if (entry.label && entry.label.toLowerCase().indexOf(title.toLowerCase()) === 0) {
     hours = entry.label.slice(title.length).trim().replace(/^\((.*)\)$/, "$1");
   }
-  return `<div class="block ${cls || ""}"><div class="card-head"><h2>${esc(title)}</h2>` +
-    (hours ? `<span class="hours">${esc(hours)}</span>` : "") + `</div>` +
-    `<div class="clines">${entry.lines.map(contactLine).join("")}</div></div>`;
+  return `<details class="block ${cls || ""}" open><summary class="card-head"><h2>${esc(title)}</h2>` +
+    `<span class="block-meta">${hours ? `<span class="hours">${esc(hours)}</span>` : ""}${CHEVRON_SVG}</span></summary>` +
+    `<div class="clines">${entry.lines.map(contactLine).join("")}</div></details>`;
 }
 const bullets = (items) => items.length ? `<ul class="bullets">${items.map((t) => `<li>${rich(t)}</li>`).join("")}</ul>` : "";
 const notes = (list) => (list || []).map((t) => `<p class="note">${rich(t)}</p>`).join("");
@@ -137,9 +138,9 @@ function specialtyBody(s) {
       byKind(s, "urgent").map((u) => bullets(u.items) + notes(u.notes)).join("") + `</section>`;
     html += `<section class="card define"><h2>Your question in one sentence</h2>` +
       byKind(s, "define").map((d) => d.items.map((t) => `<p>${rich(t)}</p>`).join("") + notes(d.notes)).join("") + `</section>`;
-    html += `<section class="card"><h2>Have ready before you call</h2>` +
+    html += `<details class="card checklist" open><summary><h2>Have ready before you call</h2><span class="count-wrap">${CHEVRON_SVG}</span></summary><div>` +
       byKind(s, "results").concat(byKind(s, "exam")).map((sec) =>
-        `<p class="subhead">${esc(sec.title)}</p>${bullets(sec.items)}${notes(sec.notes)}`).join("") + `</section>`;
+        `<p class="subhead">${esc(sec.title)}</p>${bullets(sec.items)}${notes(sec.notes)}`).join("") + `</div></details>`;
     byKind(s, "history").concat(s.sections.filter((x) => x.kind === "other")).forEach((sec) => {
       html += `<section class="card"><h2>${esc(sec.kind === "history" ? "Key history and context" : sec.title)}</h2>` +
         bullets(sec.items) + notes(sec.notes) + `</section>`;

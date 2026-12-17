@@ -238,6 +238,15 @@ footer.foot .links a { display: inline-flex; align-items: center; min-height: 44
 /* Contacts */
 .contacts { padding: 0; overflow: hidden; }
 .contacts .block { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.contacts details.block { padding: 0 14px; }
+.contacts details.block > summary {
+  min-height: 46px; padding: 6px 0; cursor: pointer; list-style: none;
+}
+.contacts details.block > summary::-webkit-details-marker { display: none; }
+.contacts details.block > .clines { margin-top: 0; padding-bottom: 10px; }
+.block-meta { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.block-meta svg { transition: transform .2s; flex: none; color: var(--muted); }
+.contacts details.block[open] > summary .block-meta svg { transform: rotate(180deg); }
 .contacts .block:last-child { border-bottom: none; }
 .contacts .block.pathway { background: var(--pathway); }
 .contacts .block.pathway-nil { padding-top: 9px; padding-bottom: 9px; }
@@ -313,21 +322,22 @@ details.card summary {
   font-size: 15px; font-weight: 700; cursor: pointer; list-style: none;
 }
 details.card summary::-webkit-details-marker { display: none; }
-details.card summary > svg { transition: transform .2s; flex: none; color: var(--muted); }
-details.card[open] summary > svg { transform: rotate(180deg); }
+details.card summary > svg, details.card.checklist summary .count-wrap > svg { transition: transform .2s; flex: none; color: var(--muted); }
+details.card[open] summary > svg, details.card.checklist[open] summary .count-wrap > svg { transform: rotate(180deg); }
 details.card > div { padding-bottom: 14px; }
+details.card.checklist .subhead:first-child { margin-top: 2px; }
 details.card ul.bullets { margin-top: 0; }
 /* Smooth open/close where the browser supports it; instant elsewhere. */
 @supports (interpolate-size: allow-keywords) {
   :root { interpolate-size: allow-keywords; }
-  details.card::details-content {
+  details.card::details-content, details.block::details-content {
     block-size: 0; overflow-y: clip;
     transition: block-size .22s ease, content-visibility .22s allow-discrete;
   }
-  details.card[open]::details-content { block-size: auto; }
+  details.card[open]::details-content, details.block[open]::details-content { block-size: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after, details.card::details-content { transition: none !important; }
+  *, *::before, *::after, details.card::details-content, details.block::details-content { transition: none !important; }
 }
 
 /* Add to home screen */
