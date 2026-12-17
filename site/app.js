@@ -82,25 +82,30 @@
   /* ---------- phone numbers (rule lives in tel.js) ---------- */
   var splitLine = window.ConsultTel.splitLine;
   var SWITCH = (CFG.SWITCH_NUMBER || "").replace(/\s/g, "");
+  var OTHER_HOSP = /\b(fairfield|campbelltown|bankstown|bowral|camden)\b/i;
+  var DESK_ONLY_RE = /\b([45]\d{4}|SD\s*\d{4}|2222)\b/i;
   function richText(line) {
+    var noSwitch = OTHER_HOSP.test(line);
     var out = [];
     splitLine(line).forEach(function (p) {
-      if (!p.tel) { out = out.concat(switchText(p.text)); return; }
+      if (!p.tel) { out = out.concat(noSwitch ? [p.text] : switchText(p.text)); return; }
       var label = "Call " + p.text;
-      if (p.tel.indexOf("tel:02") === 0) label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+      if (p.tel.indexOf("tel:02") === 0 && p.text.replace(/\D/g, "").length === 5) {
+        label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+      }
       out.push(h("a", { class: "tel", href: p.tel, "aria-label": label }, icon("phone", 14), p.text));
     });
     return out;
   }
-  // "Switch" / "switchboard" -> a call button for the hospital switchboard.
-  // The word itself is kept as written.
+  // "Switch" / "switchboard" -> a call button for the Liverpool Hospital switchboard
+  // (skipped when the line names another hospital such as Fairfield or Campbelltown).
   function switchText(text) {
     if (!SWITCH) return [text];
     var out = [], re = /\bswitch(?:board)?\b/gi, pos = 0, m;
     var dials = SWITCH.length === 10 ? " (" + SWITCH.slice(0, 2) + ") " + SWITCH.slice(2, 6) + " " + SWITCH.slice(6) : " " + SWITCH;
     while ((m = re.exec(text))) {
       if (m.index > pos) out.push(text.slice(pos, m.index));
-      out.push(h("a", { class: "tel", href: "tel:" + SWITCH, "aria-label": "Call switchboard, dials" + dials },
+      out.push(h("a", { class: "tel", href: "tel:" + SWITCH, "aria-label": "Call Liverpool switchboard, dials" + dials },
         icon("phone", 14), m[0]));
       pos = m.index + m[0].length;
     }
@@ -124,6 +129,7 @@
   /* ---------- helpers ---------- */
   function fmtDate(iso) {
     if (!iso) return "unknown";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso += "T12:00:00Z";
     var d = new Date(iso);
     if (isNaN(d)) return iso;
     return d.toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Sydney" });
@@ -145,7 +151,7 @@
   }
   function header(opts) {
     return h("header", { class: "top" }, h("div", { class: "top-in" },
-      opts.back ? h("a", { class: "back", href: opts.back }, icon("back", 16), opts.backText || "All specialties") : null,
+      opts.back ? h("a", Object.assign({ class: "back" }, hashLink(opts.back)), icon("back", 16), opts.backText || "All specialties") : null,
       opts.label ? h("span", { class: "group-label" }, opts.label) : null,
       h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title),
       opts.sub ? h("p", { class: "sub" }, opts.sub) : null,
@@ -157,7 +163,7 @@
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
       h("div", { class: "links" }, correctionLink(subject),
         sourceLink("Full original guide"),
-        onAbout ? null : h("a", { href: "/#/about" }, "About this guide")));
+        onAbout ? null : h("a", hashLink("/#/about"), "About this guide")));
   }
   function sourceLink(text) {
     return CFG.SOURCE_URL ? h("a", { href: CFG.SOURCE_URL, target: "_blank", rel: "noopener" }, text) : null;
@@ -180,21 +186,92 @@
    * Each specialty also has a pre-rendered page at /<id> (for search engines
    * and people arriving from Google). Inside the app, links keep that real
    * address in href but move within the app, so it stays instant and offline. */
+  function goHash(hash) {
+    if (location.pathname !== "/" && location.pathname !== "/index.html") {
+      history.pushState(null, "", "/" + hash);
+      route();
+    } else {
+      location.hash = hash;
+    }
+  }
+  function hashLink(href) {
+    var hash = href.slice(href.indexOf("#"));
+    return { href: href, onclick: function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+      if (location.pathname !== "/" && location.pathname !== "/index.html") {
+        e.preventDefault();
+        goHash(hash);
+      }
+    } };
+  }
   function specialtyLink(id) {
     return { href: "/" + id, onclick: function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
       e.preventDefault();
-      location.href = "/#/s/" + id;
+      goHash("#/s/" + id);
     } };
   }
   // The route for this URL: the #hash, or for a /<id> page address, that specialty.
   function currentHash() {
     if (location.hash && location.hash !== "#") return location.hash;
-    var p = location.pathname.replace(/^\/+|\/+$/g, "");
-    return p && p !== "index.html" && p !== "index" ? "#/s/" + p : "#/";
+    var p = location.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "");
+    return p && p !== "index" ? "#/s/" + p : "#/";
   }
 
   /* ---------- search ---------- */
+  // Search-only clinical synonyms and ward abbreviations (never shown as guide text).
+  var SEARCH_ALIASES = [
+    ["cardiology", ["cardio", "cards", "acs", "stemi", "nstemi", "af", "afib", "heart failure", "echo", "tte", "toe"]],
+    ["respiratory", ["resp", "lungs", "copd", "asthma", "pe", "pleural", "niv", "bipap"]],
+    ["gastroenterology", ["gastro", "gi", "liver", "hepatology", "ugi", "pr bleed", "melaena", "melena", "haematemesis", "endoscopy"]],
+    ["renal", ["nephrology", "kidneys", "aki", "ckd", "dialysis", "hd", "pd", "transplant"]],
+    ["endocrinology", ["endo", "diabetes", "dka", "hhs", "bsl", "insulin", "thyroid", "adrenal"]],
+    ["neurology", ["neuro", "stroke", "tia", "seizure", "epilepsy"]],
+    ["haematology", ["haem", "hematology", "blood", "anticoagulation", "mtp", "massive transfusion"]],
+    ["infectious-diseases", ["id", "ams", "abx", "antibiotics", "antimicrobials", "sepsis", "bacteraemia"]],
+    ["geriatric", ["geris", "geriatrics", "aged care", "falls", "delirium", "dementia", "starrs"]],
+    ["medical-oncology", ["med onc", "oncology", "cancer", "chemo", "febrile neutropenia"]],
+    ["palliative", ["pall care", "palliative", "end of life", "comfort"]],
+    ["immunology", ["allergy", "anaphylaxis"]],
+    ["rheumatology", ["rheum", "gout", "septic arthritis", "vasculitis"]],
+    ["acute-medicine", ["gen med", "general medicine", "amr", "acute med"]],
+    ["general-surgery", ["gen surg", "general surgery", "asu", "colorectal", "upper gi", "breast", "head and neck"]],
+    ["orthopaedics", ["ortho", "orthopedics", "fracture", "fractures", "nof", "bone", "joint", "spine"]],
+    ["urology", ["uro", "retention", "haematuria", "catheter", "renal colic", "kidney stone"]],
+    ["ent", ["ent", "ear", "ears", "nose", "throat", "otolaryngology", "epistaxis", "tonsil"]],
+    ["vascular", ["vasc", "ischaemic limb", "aneurysm"]],
+    ["plastic", ["plastics", "maxfac", "maxfax", "omfs", "faciomaxillary", "facial", "burns", "hand"]],
+    ["neurosurgery", ["neurosurg", "ich", "sdh", "sah", "cauda equina", "cord"]],
+    ["trauma-surgery", ["trauma", "multitrauma", "rib fractures"]],
+    ["cardiothoracic", ["cardiothoracics", "ctvs", "cts", "cabg", "aortic dissection"]],
+    ["obstetrics", ["o&g", "obgyn", "o and g", "obs", "gynae", "gynecology", "pregnancy", "maternity", "birthing"]],
+    ["intensive-care", ["icu", "itu", "critical care", "hdu", "intubation", "vasopressors"]],
+    ["anaesthetics", ["anaesthetics", "anesthetics", "aps", "acute pain", "chronic pain", "epidural", "pca"]],
+    ["psychiatry", ["psych", "cl psych", "consult liaison", "mental health", "suicidal", "scheduling"]],
+    ["ophthalmology", ["ophthal", "eyes", "eye", "vision", "visual loss", "red eye"]],
+    ["dermatology", ["derm", "skin", "rash", "sjs", "tens"]],
+    ["interventional-radiology", ["ir", "inr", "radiology", "picc", "drain", "embolisation", "neurointervention"]],
+    ["radiation-oncology", ["rad onc", "radiotherapy", "mscc", "cord compression"]],
+    ["hospital-in-the-home", ["hith", "rpm", "ambulatory", "home iv"]],
+    ["drug-approvals", ["ipu", "restricted abx", "restricted antibiotics", "formulary", "approval"]],
+  ];
+  function aliasesFor(id) {
+    var out = [];
+    SEARCH_ALIASES.forEach(function (pair) {
+      if (id === pair[0] || id.indexOf(pair[0] + "-") === 0) out = out.concat(pair[1]);
+    });
+    return out;
+  }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+  // Short queries (<=3 chars, e.g. "id", "ir", "icu", "ent", "o&g", "car") match at
+  // word boundaries (exact word for 1-2 chars, word-start for 3 chars) so "id" doesn't
+  // match "consider" and "icu" doesn't match "difficult".
+  function matchesTerm(low, term) {
+    if (!term) return false;
+    if (term.length <= 2) return new RegExp("(^|[^a-z0-9&])" + escRe(term) + "($|[^a-z0-9&])").test(low);
+    if (term.length === 3) return new RegExp("(^|[^a-z0-9&])" + escRe(term)).test(low);
+    return low.indexOf(term) !== -1;
+  }
   var index = [];
   function buildIndex() {
     index = guide.specialties.map(function (s) {
@@ -205,7 +282,7 @@
       (s.contacts.extra || []).forEach(function (c) { texts = texts.concat(c.lines); });
       s.sections.forEach(function (sec) { texts.push(sec.title); texts = texts.concat(sec.items, sec.notes || []); });
       texts = texts.concat(s.notes || []);
-      return { s: s, name: s.name.toLowerCase(), texts: texts };
+      return { s: s, name: s.name.toLowerCase(), aliases: aliasesFor(s.id), texts: texts };
     });
   }
   function search(q) {
@@ -214,19 +291,28 @@
     var words = q.split(/\s+/);
     var out = [];
     index.forEach(function (e) {
-      if (e.name.indexOf(q) !== -1) { out.push({ s: e.s, score: e.name.indexOf(q) === 0 ? 0 : 1 }); return; }
+      if (matchesTerm(e.name, q)) { out.push({ s: e.s, score: e.name.indexOf(q) === 0 ? 0 : 1 }); return; }
+      if (e.aliases.some(function (a) { return a === q || (q.length >= 3 && matchesTerm(a, q)); })) {
+        out.push({ s: e.s, score: 1 }); return;
+      }
+      if (words.length > 1) {
+        var headPool = e.name + " " + e.aliases.join(" ");
+        if (words.every(function (w) { return matchesTerm(headPool, w); })) {
+          out.push({ s: e.s, score: 1 }); return;
+        }
+      }
       var hit = null;
       for (var i = 0; i < e.texts.length; i++) {
-        if (e.texts[i].toLowerCase().indexOf(q) !== -1) { hit = e.texts[i]; break; }
+        if (matchesTerm(e.texts[i].toLowerCase(), q)) { hit = e.texts[i]; break; }
       }
       if (!hit && words.length > 1) {
-        var all = e.texts.join(" \n ").toLowerCase() + " " + e.name;
-        if (words.every(function (w) { return all.indexOf(w) !== -1; })) {
+        var all = e.texts.join(" \n ").toLowerCase() + " " + e.name + " " + e.aliases.join(" ");
+        if (words.every(function (w) { return matchesTerm(all, w); })) {
           // Prefer the line that contains the most query words.
           var best = "", bestN = 0;
           e.texts.forEach(function (t) {
             var low = t.toLowerCase();
-            var n = words.filter(function (w) { return low.indexOf(w) !== -1; }).length;
+            var n = words.filter(function (w) { return matchesTerm(low, w); }).length;
             if (n > bestN) { best = t; bestN = n; }
           });
           hit = best;
@@ -364,12 +450,13 @@
   }
   function isPublicHoliday(now) { return !!now.y && !!nswHolidays(now.y)[now.m + "-" + now.d]; }
   // The specialty's own in-hours window from its label, e.g. "In hours (0830-1630)".
-  // 24-hour services return null (no "now" marker). Anything unclear uses 0800-1700.
+  // 24-hour services and labels without explicit HHMM-HHMM times (e.g. "dependant on team"
+  // or per-service hours on individual lines) return null (no "Now" marker or reordering).
   function hoursWindow(label) {
     label = label || "";
     if (/24\s*h/i.test(label)) return null;
-    var m = label.match(/(\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})/);
-    if (!m) return { start: 8 * 60, end: 17 * 60 };
+    var m = label.match(/(\d{2})(\d{2})\s*[-–—]\s*(\d{2})(\d{2})/);
+    if (!m) return null;
     var start = +m[1] * 60 + +m[2], end = +m[3] * 60 + +m[4];
     if (start === end) return null;
     return { start: start, end: end };
@@ -425,8 +512,8 @@
   function recentChanges() {
     var ch = guide.changes;
     if (!ch) return null;
-    var age = daysSince(ch.date + "T00:00:00+10:00");
-    return age !== null && age <= CHANGES_SHOWN_DAYS ? ch : null;
+    var age = daysSince(/^\d{4}-\d{2}-\d{2}$/.test(ch.date) ? ch.date + "T00:00:00Z" : ch.date);
+    return age !== null && age <= CHANGES_SHOWN_DAYS + 0.5 ? ch : null;
   }
   function freshness() {
     var stale = daysSince(guide.synced_at);
@@ -553,7 +640,7 @@
         h("span", null, h("strong", null, "Unwell patient? MET call 2222."),
           h("span", { class: "met-more" }, h("br"), "A referral never replaces resuscitation."))),
       h("nav", { class: "tiles", "aria-label": "Shortcuts" },
-        h("a", { class: "tile", href: "/#/refer" }, h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
+        h("a", Object.assign({ class: "tile" }, hashLink("/#/refer")), h("strong", null, icon("book", 15), "How to refer"), h("span", null, "ISBAR + close the loop")),
         h("a", { class: "tile", href: CFG.DIRECTORY_URL || "https://lvhjmo.org/", target: "_blank", rel: "noopener" },
           h("strong", null, icon("phone", 14), "Phone numbers", icon("external", 13)), h("span", null, "Opens lvhjmo.org"))),
       freshness(),
@@ -585,11 +672,29 @@
         h("div", { class: "clines" }, entry.lines.map(contactLine)));
     }
 
+    function pathwayBlock(entry) {
+      if (!entry || !entry.lines.length) return null;
+      if (entry.lines.length === 1 && /^nil\.?$/i.test(entry.lines[0].trim())) {
+        return h("div", { class: "block pathway pathway-nil" },
+          h("div", { class: "card-head" }, h("h2", null, "eMR / pathway"), h("span", { class: "nil-val" }, entry.lines[0])));
+      }
+      return contactBlock(entry, "eMR / pathway", "pathway");
+    }
+
     var inBlock = contactBlock(c.inHours, "In hours");
     var afterBlock = contactBlock(c.afterHours, "After hours");
     var blocks = [inBlock, afterBlock]
       .concat((c.extra || []).map(function (e) { return contactBlock(e, e.label || "Other"); }));
-    blocks.push(contactBlock(c.pathway, "eMR / pathway", "pathway"));
+    blocks.push(pathwayBlock(c.pathway));
+
+    var allContactLines = [];
+    ["inHours", "afterHours", "pathway"].forEach(function (k) { if (c[k]) allContactLines = allContactLines.concat(c[k].lines); });
+    (c.extra || []).forEach(function (e) { allContactLines = allContactLines.concat(e.lines); });
+    var hasDeskOnly = allContactLines.some(function (l) { return DESK_ONLY_RE.test(l); });
+    if (hasDeskOnly) {
+      blocks.push(h("p", { class: "contacts-hint" },
+        "Pagers (4xxxx/5xxxx), speed dials (SD) and 2222 need a hospital phone — or tap Switch."));
+    }
 
     var contactsCard = h("section", { class: "card contacts", "aria-label": "Who to call" }, blocks);
     // Mark which block applies right now (Sydney time); after hours and on weekends,
@@ -610,13 +715,26 @@
     }
     markNow();
 
+    var shareLabel = h("span", null, "Share");
+    var shareBtn = h("button", { type: "button", class: "pin", "aria-label": "Share " + s.name + " link",
+      onclick: function () {
+        var shareUrl = location.origin + "/" + s.id;
+        if (navigator.share) {
+          navigator.share({ title: s.name + " consult · LVH Consult Guide", url: shareUrl }).catch(function () {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(function () {
+            shareLabel.textContent = "Link copied";
+            setTimeout(function () { shareLabel.textContent = "Share"; }, 2000);
+          }).catch(function () {});
+        }
+      } }, icon("share", 15), shareLabel);
     var pinBtn = h("button", { type: "button", class: "pin", "aria-pressed": isPinned(s.id) ? "true" : "false",
       onclick: function () {
         var on = togglePin(s.id);
         pinBtn.setAttribute("aria-pressed", on ? "true" : "false");
         pinBtn.lastChild.textContent = on ? "Pinned to home" : "Pin to home";
       } }, icon("star", 16), h("span", null, isPinned(s.id) ? "Pinned to home" : "Pin to home"));
-    var parts = [h("div", { class: "pin-row" }, pinBtn), changeNote(s.id), contactsCard];
+    var parts = [h("div", { class: "pin-row" }, shareBtn, pinBtn), changeNote(s.id), contactsCard];
     if (s.notes && s.notes.length) parts.push(h("div", { class: "pad" }, notes(s.notes)));
 
     if (isStandard(s)) {
@@ -748,7 +866,7 @@
 
   function notFound() {
     render([header({ back: "/#/", title: "Not found" }),
-      h("main", { class: "wrap", id: "main" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", { href: "/#/" }, "Go to all specialties")))], true);
+      h("main", { class: "wrap", id: "main" }, h("p", { class: "empty" }, "That page isn’t in the guide any more. ", h("a", hashLink("/#/"), "Go to all specialties")))], true);
     document.title = "Not found · LVH Consult Guide";
   }
 
@@ -765,19 +883,24 @@
     if (!/^#\/(g\/)?$/.test(hash) && hash !== "#/" && hash.indexOf("#/g/") !== 0) window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", route);
 
   /* ---------- start ---------- */
   var startedAt = Date.now();
   var lastGuideCheck = 0;
   function loadGuide() {
     lastGuideCheck = Date.now();
-    return fetch("data/guide.json", { cache: "no-cache" })
+    return fetch("/data/guide.json", { cache: "no-cache" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
-  render(h("p", { class: "loading" }, "Loading the guide…"));
+  // Keep pre-rendered /<id> specialty HTML visible while guide.json loads instead of flashing blank.
+  if (!app.querySelector(".contacts")) {
+    render(h("p", { class: "loading" }, "Loading the guide…"));
+  }
   loadGuide()
     .then(function (data) { guide = data; buildIndex(); route(); })
     .catch(function () {
+      if (app.querySelector(".contacts")) return;
       render(h("div", { class: "pad" }, h("p", { class: "loading" },
         "The guide couldn’t be loaded. Check your connection and try again. Once it has loaded once, it works offline.")));
     });
@@ -805,7 +928,7 @@
 
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     var hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").then(function (reg) {
+    navigator.serviceWorker.register("/sw.js").then(function (reg) {
       if (!reg) return;
       if (hadController) reg.update().catch(function () {});   // look for a new version on every open
       document.addEventListener("visibilitychange", function () {

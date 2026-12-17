@@ -221,11 +221,23 @@ def test_content_checks_accept_normal_numbers(guide_docx, redactor):
     from guards import content_checks
     data = convert(guide_docx, None, redactor)
     s = data["specialties"][0]
-    s["contacts"]["inHours"]["label"] = "In hours (0830- 1630)"
+    s["contacts"]["inHours"]["label"] = "In hours (Mon–Fri 0830 – 1630)"
     s["contacts"]["afterHours"]["lines"] += [
         "Reg 0400 000 000 or +61 400 000 000", "Ext 86636 / 51352 51353", "Switch (02) 8738 3000",
         "Speed dial 2222, pager #4321", "Landline 0287383000"]
     assert content_checks(data["specialties"])[0] == []
+    s["contacts"]["inHours"]["label"] = "In hours (24h)"
+    assert content_checks(data["specialties"])[0] == []
+
+
+def test_content_checks_spaced_landline_typo_and_as_above_warning(guide_docx, redactor):
+    from guards import content_checks
+    data = convert(guide_docx, None, redactor)
+    s = data["specialties"][0]
+    s["contacts"]["afterHours"]["lines"] = ["As above - SD 2865", "Direct 8738 663"]
+    fails, warns = content_checks(data["specialties"])
+    assert any("873 landline with 7 digits" in f for f in fails)
+    assert any("did you mean '2875'" in w for w in warns)
 
 
 # ---------- "what changed" block -----------------------------------------

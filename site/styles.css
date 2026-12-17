@@ -234,6 +234,12 @@ footer.foot .links a { display: inline-flex; align-items: center; min-height: 44
 .contacts .block { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .contacts .block:last-child { border-bottom: none; }
 .contacts .block.pathway { background: var(--pathway); }
+.contacts .block.pathway-nil { padding-top: 9px; padding-bottom: 9px; }
+.contacts .nil-val { font-size: 13px; font-weight: 500; color: var(--muted); }
+.contacts-hint {
+  margin: 0; padding: 8px 14px; font-size: 12px; line-height: 1.4; color: var(--muted);
+  background: var(--shade); border-top: 1px solid var(--line);
+}
 .contacts h2 { font-size: 15px; font-weight: 700; }
 .contacts .hours {
   font-size: 12px; font-weight: 600; color: var(--muted); background: var(--shade);
@@ -393,8 +399,8 @@ details.card ul.bullets { margin-top: 0; }
 .change-note summary span { font-size: 14px; color: var(--muted); }
 .bullets.was li { color: var(--muted); }
 
-/* Pin */
-.pin-row { display: flex; justify-content: flex-end; margin: 4px 16px -4px; }
+/* Pin & Share */
+.pin-row { display: flex; justify-content: flex-end; gap: 10px; margin: 4px 16px -4px; }
 .pin {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px;
   border: none; background: transparent; color: var(--link); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;

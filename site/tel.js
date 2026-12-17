@@ -13,15 +13,18 @@
       "(^|[^0-9+])(" +
         "\\+61\\s?4[0-9]{2}(?:\\s?[0-9]){6}" +
         "|04[0-9]{2}(?:\\s?[0-9]){6}" +
-        "|" + prefix + "[0-9]{5}" +
+        "|\\(02\\)\\s?" + prefix + "[0-9]\\s?[0-9]{4}" +
+        "|02\\s?" + prefix + "[0-9]\\s?[0-9]{4}" +
+        "|" + prefix + "[0-9]\\s?[0-9]{4}" +
         "|8[0-9]{4}" +
       ")(?![0-9])", "g");
     function telFor(num) {
-      var d = num.replace(/\s/g, "");
+      var d = num.replace(/[\s()]/g, "");
       if (d.indexOf("+61") === 0 && d.length === 12) return "tel:" + d;
       if (d.indexOf("04") === 0 && d.length === 10) return "tel:" + d;
       if (d.length === 5 && d.charAt(0) === "8") return "tel:02" + prefix + d;
       if (d.length === 8 && d.indexOf(prefix) === 0) return "tel:02" + d;
+      if (d.length === 10 && d.indexOf("02" + prefix) === 0) return "tel:" + d;
       return null;
     }
     function splitLine(line) {

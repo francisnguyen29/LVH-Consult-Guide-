@@ -13,9 +13,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from convert import STANDARD_KINDS  # noqa: E402
 from redact import load_names  # noqa: E402
 
+STANDARD_KINDS = ["define", "history", "exam", "results", "urgent"]
 MIN_SPECIALTIES = 30
 MAX_DROP = 3
 SIZE_TOLERANCE = 0.40
@@ -47,8 +47,13 @@ def contact_lines(s):
     return [(b.get("label") or "", line) for b in blocks if b for line in b.get("lines", [])]
 
 
-HOURS_RE = re.compile(r"\((\d{2})(\d{2})\s*-\s*(\d{2})(\d{2})\)")
+HOURS_RE = re.compile(r"(\d{2})(\d{2})\s*[-–—]\s*(\d{2})(\d{2})")
 DIGIT_RUN = re.compile(r"(?<![\d+])(\+?\d[\d ]*\d)(?![\d])")
+SHORT_NUM = re.compile(r"\b(\d{4,5})\b")
+
+
+def _one_digit_apart(a, b):
+    return len(a) == len(b) and sum(x != y for x, y in zip(a, b)) == 1
 
 
 def _number_problem(run):
@@ -59,6 +64,10 @@ def _number_problem(run):
         return None if d.startswith("+614") and len(d) == 12 else "odd +61 number"
     if d.startswith("04"):
         return None if len(d) == 10 else f"mobile with {len(d)} digits"
+    if d.startswith("02") and len(d) > 5:
+        return None if len(d) == 10 else f"02 landline with {len(d)} digits"
+    if d.startswith("873") and len(d) > 5:
+        return None if len(d) == 8 else f"873 landline with {len(d)} digits"
     if len(d) <= 5 or all(len(x) <= 5 for x in run.split()):
         return None                        # extensions, pagers, speed dials, times, or several of them
     if len(d) == 8 and d.startswith("873"):
@@ -73,19 +82,31 @@ def content_checks(specs):
 
     Failures stop the sync, so the site keeps the last good copy: an in-hours time the
     app can't read, or a number that can't be a real phone or extension.
-    Warnings are reported but don't stop it (the author's own punctuation).
+    Warnings are reported but don't stop it (the author's own punctuation or possible near-miss).
     """
     fails, warns = [], []
     for s in specs:
-        label = ((s.get("contacts") or {}).get("inHours") or {}).get("label") or ""
-        if re.search(r"\d", label) and not re.search(r"24\s*hours?", label, re.I):
-            m = HOURS_RE.search(label)
+        c = s.get("contacts") or {}
+        label = (c.get("inHours") or {}).get("label") or ""
+        if re.search(r"\d", label) and not re.search(r"24\s*h", label, re.I):
+            # Guard against 5-digit typos like 0830-17000 before matching HHMM-HHMM.
+            bad_token = re.search(r"\d{5,}", label)
+            m = None if bad_token else HOURS_RE.search(label)
             if not m:
                 fails.append(f"{s['name']}: can't read the in-hours times '{label}' (expected e.g. 0800-1700)")
             else:
                 h1, m1, h2, m2 = map(int, m.groups())
                 if h1 > 24 or h2 > 24 or m1 > 59 or m2 > 59:
                     fails.append(f"{s['name']}: in-hours times '{label}' aren't real times")
+        in_nums = {n for line in (c.get("inHours") or {}).get("lines", []) for n in SHORT_NUM.findall(line)}
+        for line in (c.get("afterHours") or {}).get("lines", []):
+            if "as above" in line.lower():
+                for n in SHORT_NUM.findall(line):
+                    if n not in in_nums:
+                        close = sorted(x for x in in_nums if _one_digit_apart(n, x))
+                        if close:
+                            warns.append(f"{s['name']}: after-hours says 'as above' with '{n}', "
+                                         f"which isn't in in-hours (did you mean '{close[0]}'?)")
         for lbl, line in contact_lines(s):
             for run in DIGIT_RUN.findall(line):
                 why = _number_problem(run)

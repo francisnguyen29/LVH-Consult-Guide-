@@ -61,7 +61,7 @@ personal username). Don't re-add a Pages deploy.
 ### Tap-to-call rule
 - 5 digits starting with 8 → `tel:02873` + number (`EXT_PREFIX = "873"` in `site/config.js`
   and `converter/phones.py`).
-- 8 digits starting with 873 → `tel:02` + number.
+- 8 digits starting with 873 (with or without space, or with `02` / `(02)`) → `tel:02` + number.
 - `04xx xxx xxx` (any spacing) → `tel:04…`; `+61 4…` → `tel:+614…`.
 - Pagers (4xxxx/5xxxx), 4-digit SDs and 2222 stay plain text.
 Change it in **both** files and add a case to `tel_cases.json`.
@@ -113,13 +113,17 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - Keep the app's specialty `document.title` in step with the pre-rendered `<title>`.
 
 ## Time of day and Switch
-- A specialty's in-hours window comes from its own label ("In hours (0830-1630)"); unclear labels
-  use 0800-1700, and "24 hours" or "0800-0800" get no marker. Outside the window and all weekend,
-  After hours moves to the top with a "Now" badge (Sydney time via `Intl`, re-checked every minute).
-  NSW public holidays count as after hours (`nswHolidays()` in app.js works them out for any year,
-  Easter included). Nothing is ever hidden.
+- A specialty's in-hours window comes from its own label ("In hours (0830-1630)", ASCII hyphen or
+  en/em-dash). Labels without explicit `HHMM-HHMM` times (e.g. "dependant on team", bare "In hours",
+  "24 hours", or "0800-0800") get no marker and stay in guide order. Outside an explicit window, all
+  weekend, and on NSW public holidays (`nswHolidays()` in app.js), After hours moves to the top with a
+  "Now" badge (Sydney time via `Intl`, re-checked every minute). Nothing is ever hidden.
 - Every "Switch"/"switchboard" in the guide text becomes a call pill for `SWITCH_NUMBER` in
-  `site/config.js` (02 8738 3000). The word stays as written. This is app-only, not in tel.js/phones.py.
+  `site/config.js` (02 8738 3000), **except** on lines naming another hospital (Fairfield,
+  Campbelltown, Bankstown, Bowral, Camden). The word stays as written. This is app-only, not in
+  tel.js/phones.py.
+- `SEARCH_ALIASES` in `site/app.js` maps common JMO abbreviations (`o&g`, `id`, `ir`, `icu`, `geris`,
+  `nephrology`, `maxfax`, `aps`, `mtp`, `ctvs`, etc.) for search ranking only; clinical text is never altered.
 
 ## Freshness, "What changed" and sync checks
 - The sync commits every week, even with no change ("Weekly check: no changes in the guide"), so
@@ -164,14 +168,12 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
 - **Original guide link:** `SOURCE_URL`. **Maintainer shown on About:** `MAINTAINER`, `CONTACT` (empty = hidden).
 
-## Correction reports automation
+## Correction reports ($0 zero-AI option + optional AI triage)
 
 - The in-app form saves to the Google Sheet "LVH Consult Guide: report a correction (Responses)".
-- A scheduled Claude task runs every Monday at 07:43 Sydney time, after the sync. It reads new rows,
-  checks each one against `data/guide.json` and then does one of these:
-  - **content errors:** drafts one Gmail note to the guide's author (a draft only; the owner sends it);
-  - **app bugs:** opens a pull request on a `claude/fix-…` branch;
-  - **anything else:** records "No action" or "Needs owner".
-- It writes its status in the Sheet's columns F–H ("Claude status / notes / link"). It never pushes to
-  `main`, merges, or sends email. Nothing goes live until the owner merges the pull request.
-- So expect `claude/fix-…` pull requests. Review them like any other change.
+- **Zero-subscription path (`scripts/sheet-notify.gs`):** Paste `scripts/sheet-notify.gs` into the Sheet's
+  `Extensions → Apps Script` with an `On form submit` trigger. Every report emails the current maintainer
+  at once with the live specialty's contacts and a link to the Drive `.docx` ($0 forever, no AI subscription).
+- **Optional Claude scheduled task:** When active, runs Mondays at 07:43 Sydney time after the sync, checks
+  new rows against `data/guide.json`, drafts a Gmail note for content errors or opens a `claude/fix-…` PR
+  for app bugs, and updates columns F–H. The site does not depend on this task to keep running or updating.

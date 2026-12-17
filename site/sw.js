@@ -7,19 +7,27 @@
 var VERSION = "__BUILD__";
 var CACHE = "consult-guide-" + VERSION;
 var SHELL = [
-  "./",
-  "styles.css",
-  "app.js",
-  "config.js",
-  "tel.js",
-  "manifest.webmanifest",
-  "fonts/inter-latin-wght.woff2",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "apple-touch-icon.png",
-  "icons/favicon-32.png",
-  "data/guide.json",
+  "/",
+  "/styles.css",
+  "/app.js",
+  "/config.js",
+  "/tel.js",
+  "/manifest.webmanifest",
+  "/fonts/inter-latin-wght.woff2",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/apple-touch-icon.png",
+  "/icons/favicon-32.png",
+  "/data/guide.json",
 ];
+
+function fetchTimed(req, ms, extra) {
+  if (typeof AbortController === "undefined") return fetch(req, extra);
+  var ctrl = new AbortController();
+  var timer = setTimeout(function () { ctrl.abort(); }, ms);
+  var opts = extra ? Object.assign({}, extra, { signal: ctrl.signal }) : { signal: ctrl.signal };
+  return fetch(req, opts).finally(function () { clearTimeout(timer); });
+}
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
@@ -43,25 +51,28 @@ self.addEventListener("fetch", function (e) {
 
   if (url.pathname.endsWith("/data/guide.json")) {
     e.respondWith(
-      fetch(req, { cache: "no-cache" }).then(function (res) {
+      fetchTimed(req, 2500, { cache: "no-cache" }).then(function (res) {
         if (res.ok) {
           var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put("data/guide.json", copy); });
+          caches.open(CACHE).then(function (c) { c.put("/data/guide.json", copy); });
+          return res;
         }
-        return res;
+        return caches.match("/data/guide.json", { ignoreSearch: true }).then(function (hit) { return hit || res; });
       }).catch(function () {
-        return caches.match("data/guide.json", { ignoreSearch: true });
+        return caches.match("/data/guide.json", { ignoreSearch: true });
       })
     );
     return;
   }
 
-  // App shell: cache first, then network; navigations fall back to the cached home page,
-  // which also shows /<id> specialty addresses offline.
+  // App shell: cache first, then network (with a short timeout for navigations on weak
+  // hospital Wi-Fi so cached offline mode kicks in fast instead of hanging).
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      return hit || fetch(req).catch(function () {
-        if (req.mode === "navigate") return caches.match("./");
+      if (hit) return hit;
+      var net = req.mode === "navigate" ? fetchTimed(req, 3000) : fetch(req);
+      return net.catch(function () {
+        if (req.mode === "navigate") return caches.match("/");
       });
     })
   );

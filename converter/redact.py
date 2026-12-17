@@ -10,12 +10,36 @@ import os
 import re
 from pathlib import Path
 
-import yaml
+try:
+    import yaml
+except ImportError:  # allows guards.py / phones.py to run without pip packages when no YAML map is used
+    yaml = None
 
 DEFAULT_MAP = Path(__file__).with_name("redactions.yml")
 
 
+def _fallback_parse(text):
+    names, cur_name = [], None
+    for raw in (text or "").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or line == "names:":
+            continue
+        m_name = re.match(r"^-\s*name:\s*(.+)$", line)
+        if m_name:
+            cur_name = m_name.group(1).strip().strip("'\"")
+            continue
+        m_role = re.match(r"^role:\s*(.+)$", line)
+        if m_role and cur_name:
+            role = m_role.group(1).strip().strip("'\"")
+            if cur_name and role:
+                names.append((cur_name, role))
+            cur_name = None
+    return names
+
+
 def parse_names(text):
+    if yaml is None:
+        return _fallback_parse(text)
     data = yaml.safe_load(text or "") or {}
     names = []
     for entry in data.get("names") or []:

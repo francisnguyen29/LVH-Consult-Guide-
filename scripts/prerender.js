@@ -25,7 +25,11 @@ const guide = JSON.parse(fs.readFileSync(path.join(out, "data/guide.json"), "utf
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "site/config.js"), "utf8"), ctx);
 vm.runInNewContext(fs.readFileSync(path.join(root, "site/tel.js"), "utf8"), ctx);
+const CFG = ctx.window.APP_CONFIG || {};
 const splitLine = ctx.window.ConsultTel.splitLine;
+const SWITCH = (CFG.SWITCH_NUMBER || "").replace(/\s/g, "");
+const OTHER_HOSP = /\b(fairfield|campbelltown|bankstown|bowral|camden)\b/i;
+const DESK_ONLY_RE = /\b([45]\d{4}|SD\s*\d{4}|2222)\b/i;
 
 const GROUP_LABEL = { medical: "Medical", surgical: "Surgical", critical: "Critical care", other: "Other" };
 const DISCLAIMER = "Unofficial guide for Liverpool Hospital JMOs. Not endorsed by SWSLHD or NSW Health. " +
@@ -38,11 +42,27 @@ const RESERVED = new Set(["index", "data", "icons", "fonts", "sitemap", "robots"
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const PHONE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 
+function switchHtml(text) {
+  if (!SWITCH) return esc(text);
+  const dials = SWITCH.length === 10 ? ` (${SWITCH.slice(0, 2)}) ${SWITCH.slice(2, 6)} ${SWITCH.slice(6)}` : ` ${SWITCH}`;
+  const re = /\bswitch(?:board)?\b/gi;
+  let out = "", pos = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > pos) out += esc(text.slice(pos, m.index));
+    out += `<a class="tel" href="tel:${esc(SWITCH)}" aria-label="${esc("Call Liverpool switchboard, dials" + dials)}">${PHONE_SVG}${esc(m[0])}</a>`;
+    pos = m.index + m[0].length;
+  }
+  if (pos < text.length) out += esc(text.slice(pos));
+  return out;
+}
 function rich(line) {
+  const noSwitch = OTHER_HOSP.test(line);
   return splitLine(line).map((p) => {
-    if (!p.tel) return esc(p.text);
+    if (!p.tel) return noSwitch ? esc(p.text) : switchHtml(p.text);
     let label = "Call " + p.text;
-    if (p.tel.indexOf("tel:02") === 0) label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+    if (p.tel.indexOf("tel:02") === 0 && p.text.replace(/\D/g, "").length === 5) {
+      label += ", dials (02) " + p.tel.slice(6, 10) + " " + p.tel.slice(10);
+    }
     return `<a class="tel" href="${esc(p.tel)}" aria-label="${esc(label)}">${PHONE_SVG}${esc(p.text)}</a>`;
   }).join("");
 }
@@ -71,12 +91,25 @@ const bullets = (items) => items.length ? `<ul class="bullets">${items.map((t) =
 const notes = (list) => (list || []).map((t) => `<p class="note">${rich(t)}</p>`).join("");
 const byKind = (s, k) => s.sections.filter((x) => x.kind === k);
 
+function pathwayBlock(entry) {
+  if (!entry || !entry.lines.length) return "";
+  if (entry.lines.length === 1 && /^nil\.?$/i.test(entry.lines[0].trim())) {
+    return `<div class="block pathway pathway-nil"><div class="card-head"><h2>eMR / pathway</h2><span class="nil-val">${esc(entry.lines[0])}</span></div></div>`;
+  }
+  return contactBlock(entry, "eMR / pathway", "pathway");
+}
+
 function specialtyBody(s) {
   const c = s.contacts;
+  const allLines = []
+    .concat((c.inHours && c.inHours.lines) || [], (c.afterHours && c.afterHours.lines) || [], (c.pathway && c.pathway.lines) || [])
+    .concat(...(c.extra || []).map((e) => e.lines || []));
+  const hint = allLines.some((l) => DESK_ONLY_RE.test(l))
+    ? `<p class="contacts-hint">Pagers (4xxxx/5xxxx), speed dials (SD) and 2222 need a hospital phone — or tap Switch.</p>` : "";
   let html = `<section class="card contacts" aria-label="Who to call">` +
     contactBlock(c.inHours, "In hours") + contactBlock(c.afterHours, "After hours") +
     (c.extra || []).map((e) => contactBlock(e, e.label || "Other")).join("") +
-    contactBlock(c.pathway, "eMR / pathway", "pathway") + `</section>`;
+    pathwayBlock(c.pathway) + hint + `</section>`;
   if (s.notes && s.notes.length) html += `<div class="pad">${notes(s.notes)}</div>`;
   const standard = byKind(s, "define").length || byKind(s, "urgent").length;
   if (standard) {
@@ -140,9 +173,16 @@ ${body}
 </html>
 `;
 }
+function correctionUrl(subject) {
+  let url = CFG.FEEDBACK_URL || "#";
+  if (url.includes("PAGE_NAME")) url = url.replace("PAGE_NAME", encodeURIComponent(subject || "General"));
+  return url;
+}
 const footer = (subject) => `<footer class="foot"><p>${esc(DISCLAIMER)}</p>` +
   `<p>Guide last updated ${esc(fmtDate(guide.source_modified))}.</p>` +
-  `<div class="links"><a href="/#/about">About this guide</a></div></footer>`;
+  `<div class="links"><a href="${esc(correctionUrl(subject))}" target="_blank" rel="noopener">Report a correction</a>` +
+  (CFG.SOURCE_URL ? `<a href="${esc(CFG.SOURCE_URL)}" target="_blank" rel="noopener">Full original guide</a>` : "") +
+  `<a href="/#/about">About this guide</a></div></footer>`;
 
 const ids = new Set();
 const urls = [{ loc: SITE + "/", lastmod: guide.source_modified }];

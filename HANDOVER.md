@@ -122,3 +122,27 @@ The first robot belongs to Francis's Google Cloud project. To make everything yo
 8. Ask Francis to delete the old key.
 
 Treat the JSON key like a password: never email it or put it in the document.
+
+---
+
+## 9. Passing the baton to future JMO years ($0/month, no AI subscription needed)
+
+Everything that runs this website is **free forever** and uses **no paid AI**:
+- **Google Drive + Form + Sheet + Service Account:** free Google account (Drive API readonly requires no billing card).
+- **Weekly sync + safety checks:** free GitHub Actions on the public repository.
+- **Website hosting (`lvh-consult-guide.vercel.app`):** free Vercel Hobby plan, zero npm packages to go out of date.
+- **Instant correction emails:** `scripts/sheet-notify.gs` inside the Responses Google Sheet (`Extensions → Apps Script`), free forever.
+
+### Set up a shared "role" account once (recommended)
+So the guide never dies when someone finishes JMO years or rotates networks, hold all four under **one dedicated Gmail** (e.g. `lvhconsultguide@gmail.com`, owned by the JMO Committee / Education RMO):
+1. **Google Drive folder** holding the `.docx` guide, the Correction Google Form, and the Responses Sheet (share Editor access with the current year's RMO maintainer's personal Gmail for day-to-day edits).
+2. **Google Cloud project** holding the `consult-guide-sync` robot service account (step 8).
+3. **GitHub account** owning this repository (turn on Gmail auto-forwarding on `lvhconsultguide@gmail.com` so any `"Sync failed"` alert goes straight to the current RMO).
+4. **Vercel Hobby account** signed in with that GitHub account — the web address `https://lvh-consult-guide.vercel.app` never needs to be transferred again.
+
+### Annual 10-minute January handover checklist (outgoing RMO → incoming RMO)
+1. **Pass the role Gmail login** (and update its 2FA / recovery phone + auto-forwarding address to the incoming RMO).
+2. **Share the Word file & Responses Sheet** with the incoming RMO's personal Google account as **Editor**.
+3. **Update correction email alerts:** in the Responses Sheet → `Extensions → Apps Script`, set `NOTIFY_EMAIL` to the incoming RMO's email (or leave it as `lvhconsultguide@gmail.com` if auto-forwarding is on).
+4. **Update the About page credit:** on GitHub, open `site/config.js`, click the pencil icon, change `MAINTAINER` to the incoming RMO's name, and click **Commit changes**.
+5. **Do one practice sync together:** GitHub → **Actions** → **Weekly sync** → **Run workflow** (step 3) so the incoming RMO sees the green tick once.

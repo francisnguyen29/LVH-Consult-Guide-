@@ -15,8 +15,14 @@ import datetime as dt
 import json
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+SYDNEY = ZoneInfo("Australia/Sydney")
 IGNORED = {"synced_at", "changes"}
+
+
+def sydney_today():
+    return dt.datetime.now(SYDNEY).date()
 
 
 def _strip(d):
@@ -82,7 +88,7 @@ def changes(old, new, today=None):
                 "removed": [l for l in before if l not in after],
             })
     return {
-        "date": (today or dt.date.today()).isoformat(),
+        "date": (today or sydney_today()).isoformat(),
         "added": [s["name"] for i, s in new_specs.items() if i not in old_specs],
         "removed": [s["name"] for i, s in old_specs.items() if i not in new_specs],
         "contacts": contacts,
@@ -116,7 +122,7 @@ def main(argv=None):
     if a.changelog:
         p = Path(a.changelog)
         existing = p.read_text(encoding="utf-8") if p.exists() else "# Changelog\n"
-        today = dt.date.today().isoformat()
+        today = sydney_today().isoformat()
         src = new.get("source_modified") or "unknown"
         entry = f"## {today} (guide edited {src[:10]})\n\n" + "\n".join(f"- {l}" for l in body.splitlines()) + "\n\n"
         i = existing.find("\n## ")

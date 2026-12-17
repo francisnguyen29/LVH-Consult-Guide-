@@ -16,17 +16,19 @@ EXT_PREFIX = "873"
 
 _TOKEN = re.compile(
     r"(?<![\d+])("
-    r"\+61\s?4\d{2}(?:\s?\d){6}"     # +61 4xx xxx xxx
-    r"|04\d{2}(?:\s?\d){6}"          # 04xx xxx xxx / 04xxxxxxxx
-    r"|" + EXT_PREFIX + r"\d{5}"     # 873xxxxx
-    r"|8\d{4}"                       # 8xxxx extension
+    r"\+61\s?4\d{2}(?:\s?\d){6}"                 # +61 4xx xxx xxx
+    r"|04\d{2}(?:\s?\d){6}"                      # 04xx xxx xxx / 04xxxxxxxx
+    r"|\(02\)\s?" + EXT_PREFIX + r"\d\s?\d{4}"   # (02) 8738 6636 / (02) 87386636
+    r"|02\s?" + EXT_PREFIX + r"\d\s?\d{4}"       # 02 8738 6636 / 0287386636
+    r"|" + EXT_PREFIX + r"\d\s?\d{4}"            # 8738 6636 / 87386636
+    r"|8\d{4}"                                   # 8xxxx extension
     r")(?!\d)"
 )
 
 
 def tel_for(number: str):
     """Return the tel: URI for a number as written, or None if it isn't tappable."""
-    digits = re.sub(r"\s", "", number)
+    digits = re.sub(r"[\s()]", "", number)
     if digits.startswith("+61") and len(digits) == 12:
         return "tel:" + digits
     if digits.startswith("04") and len(digits) == 10:
@@ -35,6 +37,8 @@ def tel_for(number: str):
         return "tel:02" + EXT_PREFIX + digits
     if len(digits) == 8 and digits.startswith(EXT_PREFIX):
         return "tel:02" + digits
+    if len(digits) == 10 and digits.startswith("02" + EXT_PREFIX):
+        return "tel:" + digits
     return None
 
 
