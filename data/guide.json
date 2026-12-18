@@ -1,7 +1,7 @@
 {
  "title": "",
- "source_modified": "2026-12-17T06:03:52.166Z",
- "synced_at": "2026-12-17T15:49:19Z",
+ "source_modified": "2026-12-18T00:55:20.870Z",
+ "synced_at": "2026-12-18T00:56:35Z",
  "howToRefer": {
   "sections": [
    {
@@ -2816,32 +2816,7 @@
   "date": "2026-12-18",
   "added": [],
   "removed": [],
-  "contacts": [
-   {
-    "id": "general-surgery-asu-trauma",
-    "name": "General Surgery / ASU/Trauma",
-    "added": [
-     "After hours: As above- ASU/Emergency SD 2638"
-    ],
-    "removed": [
-     "After hours: As above- ASU/Emergency SD 2628"
-    ]
-   },
-   {
-    "id": "anaesthetics-acute-pain-chronic-pain",
-    "name": "Anaesthetics / Acute Pain /Chronic Pain*",
-    "added": [
-     "In hours: Someone should always be holding the Duty Anaesthetist phone, if nil response go through Switch"
-    ],
-    "removed": [
-     "In hours: Someone should always be holding the Duty Anaesthetist phone, if nil response go through switch"
-    ]
-   }
-  ],
-  "other": [
-   "Urology",
-   "Dermatology",
-   "Interventional Radiology (Body IR and Neurointervention)"
-  ]
+  "contacts": [],
+  "other": []
  }
 }
