@@ -168,12 +168,13 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
 - **Original guide link:** `SOURCE_URL`. **Maintainer shown on About:** `MAINTAINER`, `CONTACT` (empty = hidden).
 
-## Correction reports ($0 zero-AI option + optional AI triage)
+## Correction reports ($0 forever + free-tier Gemini triage)
 
 - The in-app form saves to the Google Sheet "LVH Consult Guide: report a correction (Responses)".
-- **Zero-subscription path (`scripts/sheet-notify.gs`):** Paste `scripts/sheet-notify.gs` into the Sheet's
-  `Extensions → Apps Script` with an `On form submit` trigger. Every report emails the current maintainer
-  at once with the live specialty's contacts and a link to the Drive `.docx` ($0 forever, no AI subscription).
-- **Optional Claude scheduled task:** When active, runs Mondays at 07:43 Sydney time after the sync, checks
-  new rows against `data/guide.json`, drafts a Gmail note for content errors or opens a `claude/fix-…` PR
-  for app bugs, and updates columns F–H. The site does not depend on this task to keep running or updating.
+- **`scripts/sheet-notify.gs` (live in the Sheet's Apps Script):** On every form submission, fetches live
+  `guide.json`, optionally calls the free-tier Gemini Interactions API (`gemini-3.8-flash` using
+  `GEMINI_API_KEY` in Script Properties) to classify the report and draft a human-reviewed Before → After
+  suggestion, emails `lvhconsultguide@gmail.com`, and logs status in Sheet columns F–G. If the API key
+  is unset or hits a limit, it still sends the plain notification email cleanly.
+- All accounts (GitHub `lvhconsultguide`, Vercel `lvh-consult-guide`, Google Drive Form/Sheet, free AI
+  Studio key) live under the shared role account `lvhconsultguide@gmail.com`. See `HANDOVER.md`.

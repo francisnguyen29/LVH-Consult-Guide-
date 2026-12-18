@@ -6,6 +6,20 @@ copies it, checks it and publishes it by itself.
 
 You never need to edit the website. You only edit the Word file.
 
+## Quick reference — where everything lives
+
+Everything is owned by the single shared role account **`lvhconsultguide@gmail.com`** (costs **\$0/month**, no paid subscriptions):
+
+| What | Where | What you use it for |
+|---|---|---|
+| **Live app** | <https://lvh-consult-guide.vercel.app> | What JMOs open on their phones |
+| **Word guide (`.docx`)** | [Google Drive file](https://drive.google.com/file/d/1azyiwWv6TG8F8QMOVBx5d8PVb4TnA756/view) | **The only place you edit clinical info & phone numbers** |
+| **Correction Form** | [Google Form](https://docs.google.com/forms/d/1FVt-9BVWZJqO5OcVcExUv3f6lBMQEQ3wfMbeo6ICoeQ/edit) | In-app "Report a correction" form |
+| **Responses Sheet** | [Google Sheet](https://docs.google.com/spreadsheets/d/1MYihkezouLb1ITDkrhei7Dxd5XWYh12ZF9dg2YPZimA/edit) | Logs reports + runs `sheet-notify.gs` (instant email + free Gemini triage) |
+| **GitHub repo** | <https://github.com/lvhconsultguide/LVH-Consult-Guide-> | Runs the weekly Monday 06:00 sync (`Actions → Weekly sync`) |
+| **Vercel hosting** | <https://vercel.com/dashboard> (sign in via `lvhconsultguide` GitHub) | Publishes the live site automatically on every GitHub change |
+| **Free Gemini API key** | <https://aistudio.google.com/api-keys> (signed in as `lvhconsultguide@gmail.com`) | Optional free-tier triage inside the Responses Sheet's Apps Script |
+
 ---
 
 ## 1. Share the Word file with the robot (once)
@@ -94,55 +108,46 @@ name gets through. A secret can be replaced but not viewed, so keep your own cop
 - **The robot's key**: Settings → Secrets and variables → Actions → *Secrets* → `GDRIVE_SA_JSON`.
 - **Names to hide (optional)**: the secret `REDACTIONS_YML` (step 5).
 
-## 7. Take ownership of the repository
+## 7. Changing website settings or code (rare — once a year or less)
 
-Francis transfers it to you: Settings → General → Danger Zone → **Transfer ownership**,
-then type your GitHub username. You accept from the email GitHub sends. Then:
+- **Change the maintainer name on the About page (30 seconds in a browser):**
+  Signed into `lvhconsultguide` on GitHub, open `site/config.js`, click the **pencil icon (Edit)**,
+  update `MAINTAINER`, and click **Commit changes**. Vercel publishes automatically in ~1 minute.
+- **Change a hospital switchboard number:** same file (`site/config.js`), `SWITCH_NUMBER` or `OTHER_SWITCHES`.
+- **Make a UI or code change without being a programmer:**
+  Open this repo in **GitHub Codespaces** (free) or paste files into any free AI coding tool
+  (GitHub Copilot Free, Google AI Studio, Gemini CLI, or Claude) and tell it:
+  *"Read `AGENTS.md` first, then make this change."* All automated tests and safety checks run
+  automatically on GitHub before anything goes live.
 
-1. The website is hosted on Vercel at <https://lvh-consult-guide.vercel.app>. The address does not
-   change when the repository moves.
-2. Francis also transfers the Vercel project to you (Vercel → project → Settings → General →
-   **Transfer project**), and you reconnect it to the repository under your account
-   (Settings → Git). Until then it keeps publishing from the repository as normal.
+## 8. Replace the sync robot (only needed once, if still on Francis's Google Cloud)
 
-## 8. Replace the robot with your own (after the transfer)
+The weekly sync downloads the `.docx` using a free Google Cloud "robot" (service account) stored in
+GitHub secret `GDRIVE_SA_JSON`. If it has not yet been moved into `lvhconsultguide@gmail.com`'s own
+Google Cloud project:
 
-The first robot belongs to Francis's Google Cloud project. To make everything yours:
-
-1. Go to <https://console.cloud.google.com>, sign in with your Google account and
-   create a project (e.g. "consult-guide").
+1. Go to <https://console.cloud.google.com>, sign in as **`lvhconsultguide@gmail.com`**, and
+   create a project (e.g. `lvh-consult-guide`, no billing card needed).
 2. In the search bar, open **Google Drive API** and click **Enable**.
 3. Open **IAM & Admin → Service Accounts → Create service account**. Name it
    `consult-guide-sync` and click **Done**. It needs no roles.
 4. Click the new account → **Keys → Add key → Create new key → JSON**. A file downloads.
-5. In GitHub: Settings → Secrets and variables → Actions → `GDRIVE_SA_JSON` → **Update**,
-   and paste the **whole contents** of that file. Then delete the downloaded file from your computer.
-6. Share the Word file with the new robot's email (step 1), and remove the old robot from it.
-7. Run the sync by hand (step 3) to check it works.
-8. Ask Francis to delete the old key.
+5. In GitHub (`lvhconsultguide/LVH-Consult-Guide-`): **Settings → Secrets and variables → Actions →
+   `GDRIVE_SA_JSON` → Update**, paste the **whole contents** of that file, then delete the downloaded
+   `.json` file from your computer.
+6. Share the Word file on Drive with the new robot's email as **Viewer** (step 1).
+7. Run the sync by hand (step 3) to confirm it goes green, then remove the old robot from the Word file.
 
 Treat the JSON key like a password: never email it or put it in the document.
 
 ---
 
-## 9. Passing the baton to future JMO years ($0/month, no AI subscription needed)
+## 9. Annual 10-minute January handover checklist (outgoing RMO → incoming RMO)
 
-Everything that runs this website is **free forever** and uses **no paid AI**:
-- **Google Drive + Form + Sheet + Service Account:** free Google account (Drive API readonly requires no billing card).
-- **Weekly sync + safety checks:** free GitHub Actions on the public repository.
-- **Website hosting (`lvh-consult-guide.vercel.app`):** free Vercel Hobby plan, zero npm packages to go out of date.
-- **Instant correction emails:** `scripts/sheet-notify.gs` inside the Responses Google Sheet (`Extensions → Apps Script`), free forever.
+Everything runs at **\$0/month** with no paid subscriptions. At each January handover, sit together for 10 minutes and tick off these 5 steps:
 
-### Set up a shared "role" account once (recommended)
-So the guide never dies when someone finishes JMO years or rotates networks, hold all four under **one dedicated Gmail** (e.g. `lvhconsultguide@gmail.com`, owned by the JMO Committee / Education RMO):
-1. **Google Drive folder** holding the `.docx` guide, the Correction Google Form, and the Responses Sheet (share Editor access with the current year's RMO maintainer's personal Gmail for day-to-day edits).
-2. **Google Cloud project** holding the `consult-guide-sync` robot service account (step 8).
-3. **GitHub account** owning this repository (turn on Gmail auto-forwarding on `lvhconsultguide@gmail.com` so any `"Sync failed"` alert goes straight to the current RMO).
-4. **Vercel Hobby account** signed in with that GitHub account — the web address `https://lvh-consult-guide.vercel.app` never needs to be transferred again.
-
-### Annual 10-minute January handover checklist (outgoing RMO → incoming RMO)
-1. **Pass the role Gmail login** (and update its 2FA / recovery phone + auto-forwarding address to the incoming RMO).
-2. **Share the Word file & Responses Sheet** with the incoming RMO's personal Google account as **Editor**.
-3. **Update correction email alerts:** in the Responses Sheet → `Extensions → Apps Script`, set `NOTIFY_EMAIL` to the incoming RMO's email (or leave it as `lvhconsultguide@gmail.com` if auto-forwarding is on).
-4. **Update the About page credit:** on GitHub, open `site/config.js`, click the pencil icon, change `MAINTAINER` to the incoming RMO's name, and click **Commit changes**.
-5. **Do one practice sync together:** GitHub → **Actions** → **Weekly sync** → **Run workflow** (step 3) so the incoming RMO sees the green tick once.
+1. **Hand over `lvhconsultguide@gmail.com`:** pass the login, update the recovery phone / 2FA to the incoming RMO, and update Gmail **Settings → Forwarding** so correction reports and any GitHub `"Sync failed"` emails forward to the incoming RMO's inbox.
+2. **Share Editor access on Drive:** add the incoming RMO's personal Google account as **Editor** on the Word `.docx` guide and the Responses Sheet (keep `lvhconsultguide@gmail.com` as Owner, and keep the `consult-guide-sync@…` robot as Viewer!).
+3. **Update `NOTIFY_EMAIL` (if needed):** in the Responses Sheet → **Extensions → Apps Script**, update `NOTIFY_EMAIL` (or leave it as `lvhconsultguide@gmail.com` so Gmail forwarding handles it automatically).
+4. **Update the About page name:** on GitHub, edit `site/config.js` → `MAINTAINER` → **Commit changes**.
+5. **Run one practice sync together:** GitHub → **Actions** → **Weekly sync** → **Run workflow** so the incoming RMO sees the green tick once.
