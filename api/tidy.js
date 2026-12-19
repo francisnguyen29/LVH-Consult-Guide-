@@ -19,7 +19,7 @@ const SYSTEM = [
   "The text came from phone speech recognition, so it has no punctuation and may contain misheard medical words.",
   "Rules:",
   "- Use ONLY facts in the text. Never add findings, numbers, diagnoses, medicines, doses, history or requests that are not there.",
-  "- Keep every clinical detail and every number exactly as given.",
+  "- Keep every clinical detail and every number exactly as given. Every statement in the text must appear in a box, including negatives (e.g. 'no background history', 'no open wounds', 'no allergies') and examination findings (e.g. tenderness).",
   "- Fix a misheard word only when the medical word is clearly intended (e.g. 'funeral fracture' -> 'humeral fracture', 'a pick sabin' -> 'apixaban').",
   "- Write short, clear full sentences in Australian English spelling, in the doctor's voice, as they would say it on the phone.",
   "- i: who is calling (name, role, team, ward) - leave empty if not said.",
