@@ -6,7 +6,7 @@ name: Learn words
 # To remove a bad fix: delete its comments on the issue, then run this workflow by hand.
 on:
   schedule:
-    - cron: "17 20 * * 0"   # Monday ~07:17 Sydney, after the guide sync
+    - cron: "17 20 * * *"   # every day ~07:17 Sydney
   workflow_dispatch:
 
 permissions:

@@ -631,9 +631,16 @@
       // Never "correct" words that are already right: a heard run made only of medical or guide words stays.
       if (hw.every(function (w) { return MED[w] || COMMON[w] === 2; })) return false;
       if (!fw.every(function (w) { return MED[w] || COMMON[w] || CAPS_MAP[w]; })) return false;
+      // A learnt fix is shared with every phone, so it must be a mishearing: it has to sound like what was
+      // heard, and may never change side, negation, direction or hypo/hyper.
+      if (meaning(heard) !== meaning(fix.toLowerCase())) return false;
+      var sh = skeleton(heard.replace(/[ '-]/g, "")), sf = skeleton(fix.replace(/[ '-]/g, "")), max = Math.max(2, Math.floor(sf.length / 3));
+      if (distance(sh, sf, max) > max) return false;
       return fw.some(function (w) { return MED[w] || COMMON[w] === 2; });
     }).map(function (p) { return [String(p[0]).toLowerCase().replace(/\s+/g, " ").trim(), String(p[1]).trim()]; });
   }
+  var MEANING_RE = /\b(left|right|bilateral|both|no|not|nil|none|non|without|never|denies|negative|positive|increased|decreased|increasing|decreasing|high|low|raised|elevated|upper|lower|above|below|before|after|acute|chronic|anterior|posterior|proximal|distal|open|closed)\b|hypo|hyper/g;
+  function meaning(t) { return (t.match(MEANING_RE) || []).sort().join(" "); }
   function addLearned(pairs) {
     learnable(pairs).forEach(function (p) { LEARNED[p[0]] = p[1]; });
     var keys = Object.keys(LEARNED).sort(function (a, b) { return b.length - a.length; });

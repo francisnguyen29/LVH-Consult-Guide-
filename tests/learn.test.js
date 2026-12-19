@@ -27,6 +27,10 @@ test("learnable keeps medical fixes and refuses names, numbers and ordinary word
     ["humeral fracture", "femoral fracture"],      // all medical words: never rewritten
     ["trope 450", "troponin 450"],                 // digits
     ["jon smyth", "John Smith"],                   // fix not medical
+    ["left arm fracture", "right arm fracture"],   // never changes side
+    ["no fracture", "fracture"],                   // never drops a negative
+    ["hypo kaleemia", "hyperkalaemia"],            // never flips hypo/hyper
+    ["banana split", "apixaban"],                  // doesn't sound alike
     ["x", "x"], "bad", null
   ]));
   assert.deepStrictEqual(got, [["funeral fracture", "humeral fracture"], ["a pick sabin", "apixaban"]]);

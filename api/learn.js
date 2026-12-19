@@ -1,7 +1,7 @@
 // Shared learning for the call builder's offline spell fixer. After "Tidy with AI", the phone posts
 // the word pairs the AI corrected (e.g. ["funeral fracture","humeral fracture"]) - never the story.
 // This function checks them and adds them as one comment on the "learned-words" GitHub issue.
-// The weekly .github/workflows/learn.yml then adds pairs reported by at least 2 tidies to
+// The daily .github/workflows/learn.yml then adds pairs reported by at least 2 tidies to
 // site/learned.js, so every phone fixes them offline. Nothing else is stored or logged.
 //
 // Settings (Vercel -> Project -> Settings -> Environment Variables), optional:
