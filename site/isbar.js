@@ -151,6 +151,8 @@
   var LAB = "(?:hb|haemoglobin|white cell count|wcc|plt|platelets?|neutrophils|crp|k|na|potassium|sodium|creat\\w*|egfr|urea|lactate|trop\\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|ldh|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|blood pressure|rr|sats?|spo2|temp|fever|gcs|ews|nihss|ecog|salicylate(?: level)?|paracetamol(?: level)?|osmolality|ammonia)";
   var LAB_NUM = LAB + "(?: (?:count|level|of|is|was|are|were|at|now|has|on|risen|rise[ns]?|dropped|drops?|fallen|falls?|down|up|from|low|high))*\\s*(?:to )?\\d";
   RULES.a.push([new RegExp("\\b" + LAB_NUM), 2]);
+  // "No background history", "nil past history": Background.
+  RULES.b.push([/\b(?:no|nil|nkda|not much)(?: significant| relevant| other)? (?:background|past|medical|pmhx|pmh|history|medical history|comorbidities)\b/, 3]);
   // "She is on hydrochlorothiazide": a medicine she takes.
   RULES.b.push([/\b(?:she|he|they|patient|pt)(?: is|'s| are|'re| was) (?:on|taking|started on)\b(?! (?:exam|examination|the ward|ward|bed|room|\d|arrival|review|call|oxygen|o2|\d+ ?l|nor(?:ad\w*)?|adrenaline|inotropes?|pressors?|vasopressors?|metaraminol|dobutamine|milrinone|vasopressin|niv|bipap|cpap|high flow|hfnc|an? \w+ infusion|\w+ infusion))/, 3]);
   // "CT shows ...", "ultrasound showed ...": a result.
@@ -203,7 +205,7 @@
     "i'm calling", "lmp", "last menstrual", "previous", "she is", "he is", "she's", "he's", "she now", "he now", "she has", "he has", "she was", "he was",
     "urine output", "echo", "afebrile", "lives", "is he", "is she", "goals of care", "organism", "failed", "we need",
     "concerned", "i'm concerned", "blood pressure", "bp", "blood film", "externally rotated", "internally rotated",
-    "independent", "smokes", "smoker", "could we", "can we", "motorbike", "pedestrian", "mva", "mvc"];
+    "independent", "smokes", "smoker", "neurovascularly intact", "nv intact", "could we", "can we", "motorbike", "pedestrian", "mva", "mvc"];
   // Cues written as patterns: an age ("45 year old"), a gestation ("32 weeks"), a test and its number ("lactate 6.2").
   var CUE_PATTERNS0 = ["\\d+[- ](?:year|yr|yo|weeks?\\b(?! ago))", "(?:could|can|would) (?:\\w+ ){0,2}(?:see|review|come|accept|take|assess|advise)"];
   // [0] numbers (an age, a gestation): only short words block a split before them. [1..] word-like cues.
@@ -286,14 +288,33 @@
   }).join("|") + "|I (?:was hoping|would like|would appreciate|was wondering)|I'm (?:calling|hoping|wondering)|I'd (?:like|be grateful|appreciate))(?![A-Za-z']))", "g");
   // An exam lead-in on its own ("On examination") belongs with what follows.
   var LEAD_IN = /^(?:on )?(?:exam|examination)$|^o\/e$/i;
+  // Any other capitalised everyday word straight after a lower-case word ("pain Obvious deformity",
+  // "swelling X-ray shows") also starts a new part, unless it could be a name ("calling about Sam").
+  // Small words the phone capitalises ("pain And swelling") never split; tidyBox lowers them.
+  var NAME_BEFORE = /\b(?:about|it'?s|i'?m|am|name|named|called|mr|mrs|ms|miss|dr|prof|patient|pt|re|see|with|by|from|at|in|to|and|or|the|a|an|of|his|her|their|repeat|nurse|doctor|consultant|registrar|reg|son|daughter|wife|husband|partner)$/i;
+  var PLACE_WORD = /^(?:east|west|north|south|ward|bed|level|block|tower|hospital|unit|wing|building|street|road|centre|center|house|campus|clinic|private|public|day|team)$/;
+  function capSplit(x) {
+    var out = [], last = 0, m, re = /(?<=[A-Za-z0-9%)])\s+(?=([A-Z][a-z'-]+)(?![A-Za-z]))/g;
+    while ((m = re.exec(x))) {
+      var low = m[1].toLowerCase(), before = x.slice(last, m.index);
+      var ok = STARTER_SET[low] || (COMMON[low] && !FUNC[low] && !PLACE_WORD.test(low) && !CAPS_MAP[low] && /(?:^|\s)[a-z0-9(][^\s]*$/.test(before) && !STARTER_SET[low] && !NAME_BEFORE.test(before));
+      if (STARTER_SET[low] && NAME_BEFORE.test(before) && !/\b(?:and|or)$/i.test(before)) ok = false;
+      if (ok && DANGLING.test(before.trim())) ok = false;
+      if (ok && before.trim()) { out.push(before); last = m.index + m[0].length; }
+    }
+    out.push(x.slice(last));
+    // the "I was hoping ..." kind of start
+    return [].concat.apply([], out.map(function (y) { return y.split(IOS_CAP); }));
+  }
   function pieces(text) {
     var out = [];
     String(text || "")
       .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
       .forEach(function (x0) {
         var first = true;
-        x0.trim().split(IOS_CAP).forEach(function (x, xi) {
-        if (xi > 0) first = false;
+        capSplit(x0.trim()).forEach(function (x, xi) {
+        // a part the phone itself started with a capital is a sentence of its own (not "cut")
+        if (xi > 0) first = true;
         // "... rotated and straightened. And shortened": a short "and ..." after a full stop belongs to the sentence before.
         var am = out.length && xi === 0 && x.match(/^and\s+(\S+(?:\s+\S+){0,2})$/i);
         if (am) { out[out.length - 1].t = out[out.length - 1].t.replace(/[.!?]$/, "") + " and " + am[1]; return; }
@@ -339,7 +360,8 @@
       if (low === "ph" ) return w;
       // A capital the phone added mid-sentence ("bed 12 With chest pain", "aspirin and Metformin").
       if (off > 0 && /^[A-Z][a-z']+$/.test(w) && !/[.!?:]\s*$/.test(all.slice(0, off)) && low !== "i'm"
-        && (FUNC[low] || STARTER_SET[low] || MED[low])) return low;
+        && (FUNC[low] || STARTER_SET[low] || MED[low]
+          || (COMMON[low] === 1 && !CAPS_MAP[low] && !PLACE_WORD.test(low) && !NAME_BEFORE.test(all.slice(0, off).trim()) && !/[A-Z][a-z]*\s*$/.test(all.slice(0, off))))) return low;
       if (CAPS_MAP[low] && (w === low || w === w.toUpperCase())) return CAPS_MAP[low];
       if (/^pgy\d$/.test(low)) return low.toUpperCase();
       if (/^v[1-6]$/.test(low)) return low.toUpperCase();
@@ -366,10 +388,12 @@
     if (/[,;:]/.test(x) || x.split(/\s+/).length < 6) return x;
     x = x.replace(INNER, ", ");
     CUE_RE.lastIndex = 0;
+    // A test result or an impression starts a new sentence ("... and swelling. X-ray shows ..."), anything else gets a comma.
     return x.replace(CUE_RE, function (m, off) {
       var before = x.slice(0, off);
-      return before.split(/\s+/).length >= 2 && !/[,.]$/.test(before) && !DANGLING.test(before) ? ", " : m;
-    });
+      if (!(before.split(/\s+/).length >= 2 && !/[,.]$/.test(before) && !DANGLING.test(before))) return m;
+      return /^\s*(?:x-?ray|ct|cxr|ultrasound|mri|echo|ecg|bloods|imaging)\b(?:\s+\w+)?\s+(?:shows?|showed|revealed|demonstrated|confirmed)\b/i.test(x.slice(off)) ? "\u0001" : ", ";
+    }).replace(/\u0001(\S)/g, function (m, c) { return ". " + c.toUpperCase(); });
   }
   var NEW_SENTENCE = /^(\d+[- ]?(?:year|yr|yo)|worried|concerned|likely|impression|ddx|plan|exam|i|i'm|i've|i'd|i think|we|we'd|he|she|they|he's|she's|it's|could|can|would|will|please|background|on exam|o\/e|obs|bloods|imaging|ct|echo|x-?ray|known|my|our|there)\b/i;
   var QUESTION = /^((could|can|would|will|should|shall) (you|we|i|someone|somebody|they|he|she|it|\w+ (see|review|come|accept|take|assess|advise))|(is|are|do|does|did) (you|we|it|he|she|they|this|that|there)|what|how|when|where|who|which|any chance)\b/i;
@@ -383,7 +407,7 @@
         && (out.split(/\s+/).length + x.split(/\s+/).length) <= 30;
       if (join) {
         var fw = x.match(/^([A-Z][a-z']*)\b/);
-        if (fw && STARTER_SET[fw[1].toLowerCase()]) x = x.charAt(0).toLowerCase() + x.slice(1);
+        if (fw && (STARTER_SET[fw[1].toLowerCase()] || (COMMON[fw[1].toLowerCase()] === 1 && !CAPS_MAP[fw[1].toLowerCase()]))) x = x.charAt(0).toLowerCase() + x.slice(1);
         out = out.replace(/[.,]$/, "") + ", " + x.replace(/[.]$/, "");
       } else {
         if (out && !/[.!?]$/.test(out)) out = out.replace(/,$/, "") + (k === "r" && QUESTION.test(lastStart(out)) ? "?" : ".");
@@ -503,6 +527,12 @@
     [/\b(a|the) (full|four|4|fault|foal|fold|for)(?=[.,]|$| (from|at|on|onto|in|out of|off|down|while|today|yesterday|overnight|this|last|and|with|hip|head|knee|wrist|shoulder|back|leg|arm|mechanical|unwitnessed|witnessed|landing)\b)/gi, "$1 fall"],
     [/\b(neck of|shaft of|head of|fractured|fracture of the|fractured neck of) (female|fema|fama|femme|feemer|for me)\b/gi, "$1 femur"],
     [/\b(female|fema|fama|femme|feemer) (fracture|shaft|head)\b/gi, "femur $2"],
+    [/\b(?:and )?intending (of|over|at|to palpation)\b/gi, "and tenderness $1"],
+    [/\b(the|left|right|of|proximal|distal|midshaft|mid-shaft|shaft of|neck of|head of|fractured) (humourous|humorous|humerous|humerous|humour us|humor us)\b/gi, "$1 humerus"],
+    [/\b(funeral|humoral|humeral|human al|numeral) (fracture|shaft|head|neck|nail)\b/gi, "humeral $2"],
+    [/\b(common nude|common nuded|common unit|common united|commonly united|common newted|comminute|comment unity|comma knitted) (midshaft|mid-shaft|distal|proximal|fracture|shaft|humeral|femoral|tibial|radial|intra-articular|displaced)\b/gi, "comminuted $2"],
+    [/\b(neurovascular) (intact)\b/gi, "neurovascularly intact"],
+    [/\b(intact) (disability|distantly|this tally|distal e|the stately|dist ally)(?: (i|no|know|eye))? (open|closed)\b/gi, "$1 distally. No $4"],
     [/\b(replacement|replacements|prosthesis|arthroplasty|stent|stents|graft|catheter|idc|drain|drains|line|picc|cannula|tube|pacemaker|ppm|icd|nail|plate|screws?|wires?|implant|mesh|shunt) (institute|in city|insitu|in sit you|in situation)\b/gi, "$1 in situ"],
   ];
   function spell(text) {

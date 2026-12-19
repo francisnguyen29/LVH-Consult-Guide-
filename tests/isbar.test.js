@@ -285,8 +285,17 @@ test("iPhone dictation: stray capitals, results after 'shows', medicines in Back
   assert.strictEqual(r.b, "He's on apixaban for AF. We have tried pressure.");
   r = go("Calling about a 30-year-old woman 8 weeks pregnant With PV bleeding Her beta HCG is 1500 Ultrasound shows no intrauterine pregnancy Can you review her please");
   assert.match(r.s, /woman 8 weeks pregnant with PV bleeding/);
-  assert.match(r.a, /Her beta hCG is 1500, ultrasound shows no intrauterine pregnancy/);
+  assert.match(r.a, /Her beta hCG is 1500\. Ultrasound shows no intrauterine pregnancy/);
   r = go("Patient is an 80-year-old lady With confusion She has dementia at baseline Sodium is 118 She is on hydrochlorothiazide I was hoping for advice");
   assert.strictEqual(r.b, "She has dementia at baseline. She is on hydrochlorothiazide.");
   assert.strictEqual(r.a, "Sodium is 118.");
+});
+
+test("iPhone dictation of an ortho consult reads as a script", () => {
+  const sp = ISBAR.spell(ISBAR.clean("35 year-old man hit by car left arm pain Obvious deformity intending of the humourous Extreme pain And swelling x-ray shows a common nude midshaft funeral fracture On examination compartments are soft neurovascular intact disability I open wounds No background history Smokes a pack a day for 15 years Review for Advice if needs reduction now versus place in slab and consider operation"));
+  const r = copy(ISBAR.sort(sp.text));
+  assert.strictEqual(r.s, "35 year-old man hit by car left arm pain.");
+  assert.strictEqual(r.b, "No background history. Smokes a pack a day for 15 years.");
+  assert.strictEqual(r.a, "Obvious deformity and tenderness of the humerus. Extreme pain and swelling. X-ray shows a comminuted midshaft humeral fracture. On examination compartments are soft, neurovascularly intact distally. No open wounds.");
+  assert.strictEqual(r.r, "Review for advice if needs reduction now versus place in slab and consider operation.");
 });
