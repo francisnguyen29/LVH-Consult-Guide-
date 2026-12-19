@@ -1364,12 +1364,7 @@
         h("p", { class: "subhead" }, "Your script"),
         script,
         h("div", { class: "call-actions" }, readBtn, copyBtn, clearBtn),
-        savedNote,
-        (function () {
-          var shot = screenshotLink(s.name + " (Prepare your call)", "Email a screenshot");
-          return shot ? h("div", { class: "mt8" }, h("p", { class: "small" }, "Sorted into the wrong box or worded badly? ",
-            shot.btn, " to the app's maker."), shot.panel) : null;
-        })()));
+        savedNote));
     card.addEventListener("toggle", function () { if (card.open) fitAll(); });
     if (callResize) window.removeEventListener("resize", callResize);
     callResize = fitAll;
