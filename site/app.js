@@ -57,6 +57,7 @@
       x: ["M18 6L6 18", "M6 6l12 12"],
       star: ["M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"],
       share: ["M12 3v12", "M8 7l4-4 4 4", "M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"],
+      mic: ["M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z", "M19 10v1a7 7 0 0 1-14 0v-1", "M12 18v4", "M8 22h8"],
       download: ["M12 3v12", "M7 10l5 5 5-5", "M5 21h14"],
     }[name];
     var s = document.createElementNS(SVGNS, "svg");
@@ -1021,11 +1022,72 @@
       if (!story) { fields.story.focus(); return; }
       var hasText = BOXES.some(function (b) { return fields[b[0]].value.trim(); });
       if (hasText && !window.confirm("Replace what is in the ISBAR boxes with the sorted story?")) return;
-      var sorted = ISBAR.sort(story);
+      var sorted = ISBAR.sort(ISBAR.clean(story));
       BOXES.forEach(function (b) { fields[b[0]].value = sorted[b[0]]; });
       changed();
       fields.i.focus();
     } }, "Sort into ISBAR");
+    // Dictate: the browser's speech recognition (Safari / Chrome). The phone's speech service
+    // (Apple or Google) may process the audio, as the keyboard mic does; the app itself sends nothing.
+    // Each phrase is cleaned up (ISBAR.clean) and added to the story. Hidden where unsupported.
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var live = h("p", { class: "call-live small", "aria-live": "polite" });
+    var micLabel = h("span", null, "Dictate");
+    var rec = null, listening = false, quiet = 0;
+    function micState(on, msg) {
+      listening = on;
+      micBtn.classList.toggle("listening", on);
+      micBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      micLabel.textContent = on ? "Stop" : "Dictate";
+      live.textContent = msg || (on ? "Listening… speak the story; say “full stop” or “new line” if you like." : "");
+    }
+    function addSpoken(text) {
+      var t = ISBAR.clean(text.trim());
+      if (!t) return;
+      var cur = fields.story.value.replace(/\s+$/, "");
+      fields.story.value = cur ? cur + (/[.!?,:;\n]$/.test(cur) ? " " : ". ") + t : t.charAt(0).toUpperCase() + t.slice(1);
+      changed({ target: fields.story });
+    }
+    function startRec() {
+      rec = new SR();
+      rec.lang = "en-AU";
+      rec.continuous = false;       // one phrase per session, restarted while listening: avoids repeats on Android
+      rec.interimResults = true;
+      rec.onresult = function (e) {
+        var interim = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) { addSpoken(e.results[i][0].transcript); quiet = 0; }
+          else interim += e.results[i][0].transcript;
+        }
+        if (listening) live.textContent = interim ? "… " + interim : "Listening…";
+      };
+      rec.onerror = function (e) {
+        if (e.error === "no-speech" && ++quiet < 2) return;
+        var msg = {
+          "not-allowed": "Microphone access is off for this site. Allow it in your phone's settings, or use the mic on your keyboard.",
+          "service-not-allowed": "Dictation isn't available here. Use the mic on your keyboard instead.",
+          "network": "Dictation needs a connection on this phone. Use the mic on your keyboard instead.",
+          "no-speech": "Didn't hear anything, so dictation stopped. Tap Dictate to try again.",
+          "audio-capture": "No microphone found. Use the mic on your keyboard instead.",
+        }[e.error];
+        micState(false, msg || "Dictation stopped. Tap Dictate to try again.");
+      };
+      rec.onend = function () {
+        if (!listening) return;
+        try { rec.start(); } catch (err) { micState(false); }
+      };
+      try { rec.start(); micState(true); } catch (err) { micState(false, "Dictation couldn't start. Use the mic on your keyboard instead."); }
+    }
+    function stopRec() {
+      listening = false;
+      if (rec) { try { rec.stop(); } catch (err) { /* already stopped */ } }
+      micState(false);
+    }
+    var micBtn = SR ? h("button", { type: "button", class: "call-btn mic", "aria-pressed": "false", onclick: function () {
+      if (listening) stopRec(); else { quiet = 0; startRec(); }
+    } }, icon("mic", 16), micLabel) : null;
+    if (SR) window.addEventListener("hashchange", stopRec, { once: true });
+
     var copyBtn = h("button", { type: "button", class: "call-btn", onclick: function () {
       var text = scriptText();
       if (!text || !navigator.clipboard) return;
@@ -1076,11 +1138,13 @@
     var card = h("details", { class: "card call", open: CALL_FIELDS.some(function (k) { return (saved[k] || "").trim(); }) || null },
       h("summary", null, h("h2", { id: "call-h" }, "Prepare your call (ISBAR)"), icon("chevron", 18)),
       h("div", null,
-        h("p", { class: "note mt4" }, "Start with your question. Then type or dictate (tap the mic on your keyboard) the story in any order, sort it into ISBAR and tidy it up. "
-          + "It stays on this phone: nothing is sent anywhere, and it is deleted 12 hours after your last edit. Leave out names, MRN and date of birth."),
+        h("p", { class: "note mt4" }, "Start with your question, then type or dictate the story in any order and sort it into ISBAR. "
+          + "Saved on this phone only, deleted 12 hours after your last edit. Dictating uses your phone's speech service "
+          + "(Apple or Google may process the audio). Leave out names, MRN and date of birth."),
         questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
-        h("div", { class: "call-actions" }, sortBtn),
+        h("div", { class: "call-actions" }, micBtn, sortBtn),
+        live,
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
         urgencyRow,
         gaps,
@@ -1150,7 +1214,7 @@
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. Nothing leaves your phone.")),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. The app sends nothing anywhere. If you dictate (the Dictate button or your keyboard’s mic), your phone’s speech service may process the audio on Apple’s or Google’s servers.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),

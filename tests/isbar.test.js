@@ -92,3 +92,31 @@ test("short and long forms count as mentioned", () => {
   const items = ["Serial troponin when indicated", "Cardiology Letters, Previous Echocardiograms", "Blood culture"];
   assert.deepStrictEqual(copy(ISBAR.missing(items, "trop 85, echo last year, cultures sent")), []);
 });
+
+test("clean: spoken numbers become digits", () => {
+  const c = (t) => ISBAR.clean(t);
+  assert.strictEqual(c("temp thirty eight point six"), "Temp 38.6");
+  assert.strictEqual(c("HR one hundred and four"), "HR 104");
+  assert.strictEqual(c("BP one twenty over eighty"), "BP 120/80");
+  assert.strictEqual(c("sats ninety four percent"), "Sats 94%");
+  assert.strictEqual(c("HR one ten"), "HR 110");
+  assert.strictEqual(c("potassium three point two"), "Potassium 3.2");
+  assert.strictEqual(c("seventy two year old in bed four"), "72 year old in bed 4");
+  assert.strictEqual(c("two litres of fluid"), "2 litres of fluid");
+});
+
+test("clean: lone small numbers in ordinary speech are left alone", () => {
+  assert.strictEqual(ISBAR.clean("no one else noticed, one of the nurses"), "No one else noticed, one of the nurses");
+  assert.strictEqual(ISBAR.clean("last menstrual period was"), "Last menstrual period was");
+});
+
+test("clean: spoken punctuation, spelled letters and mishears", () => {
+  assert.strictEqual(ISBAR.clean("E C G shows ST depression and trope is eighty five full stop could you review question mark"),
+    "ECG shows ST depression and trop is 85. Could you review?");
+  assert.strictEqual(ISBAR.clean("bed four new line background of IHD comma CKD"), "Bed 4\nBackground of IHD, CKD");
+});
+
+test("clean leaves typed text alone", () => {
+  const t = "72 yo man. BP 120/80, sats 94%. Could you review?";
+  assert.strictEqual(ISBAR.clean(t), t);
+});

@@ -41,6 +41,8 @@ personal username). Don't re-add a Pages deploy.
    are `lvh-pinned` (specialties pinned to home) and `lvh-calls` ("Prepare your call" stories, per
    specialty, deleted 12 hours after the last edit or on "Clear all"). "Recently viewed" (`lvh-recent`) was
    removed; app.js deletes any old copy. The call builder never sends anything: no AI service, no network.
+   Its Dictate button uses the browser's speech recognition (Apple/Google may process audio, like the
+   keyboard mic; the UI says so). `vercel.json` Permissions-Policy allows `microphone=(self)` for it.
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
 8. 04 numbers are hospital-issued phones: keep them and keep them tappable.
@@ -56,7 +58,7 @@ personal username). Don't re-add a Pages deploy.
 | `scripts/download.py` | Drive download with the service account (`GDRIVE_SA_JSON` secret). |
 | `scripts/build.sh` | Copies `site/` + `data/guide.json` into `_site/`, stamps the service-worker cache version, runs `prerender.js`. |
 | `scripts/prerender.js` | For Google: one static page per specialty at `/<id>` (unique title, description, canonical), a link list on the home page, `sitemap.xml` and `robots.txt`. Runs in every build, so the weekly sync and every Vercel deploy regenerate them. Plain Node, no dependencies. |
-| `site/isbar.js` | "Prepare your call" builder logic: keyword rules that sort a typed story into ISBAR boxes (long dictated runs without full stops are split at cue words; words are never changed), and the guide items not yet mentioned. On-phone only. Tested by `tests/isbar.test.js`. The UI (`callBuilder()` in app.js) adds "Your question", a "How soon?" choice, ticks from "Have ready" counting as covered, a "Prepare call" jump button and a full-screen "Read aloud view" (keeps the screen awake where allowed). |
+| `site/isbar.js` | "Prepare your call" builder logic: keyword rules that sort a typed story into ISBAR boxes (long dictated runs without full stops are split at cue words) and `clean()` for dictated text (spoken "full stop"/"comma"/"new line", spoken numbers to digits, "E C G"→ECG). Only the user's own text is touched, never guide text, and the guide items not yet mentioned. On-phone only. Tested by `tests/isbar.test.js`. The UI (`callBuilder()` in app.js) adds "Your question", a "How soon?" choice, ticks from "Have ready" counting as covered, a "Prepare call" jump button and a full-screen "Read aloud view" (keeps the screen awake where allowed). |
 | `site/` | The app: vanilla JS, no framework, no build step. `index.html`, `app.js` (all screens, hash routes `#/`, `#/g/<tab>`, `#/s/<id>`, `#/refer`, `#/about`), `styles.css`, `sw.js`, `config.js`, `manifest.webmanifest`, self-hosted Inter font, icons. |
 | `vercel.json` | Vercel build settings and cache headers (`sw.js` and `data/` are `no-cache`). |
 | `.github/workflows/` | `sync.yml` (weekly sync, opens/updates a `sync-failed` issue on failure), `ci.yml` (tests on every push). |

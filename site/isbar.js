@@ -52,12 +52,13 @@
   // Dictation often comes without full stops. A long stretch with none is split
   // before words that usually start a new part of the story. Only spaces change:
   // every word is kept, in order.
-  var CUES = ["background", "pmhx", "past history", "history of", "known", "she is on", "he is on",
+  var CUES = ["background", "pmhx", "pmh", "past medical history", "past history", "history of", "known",
+    "she is on", "he is on", "she's on", "he's on", "medications", "meds", "allergic to", "exam",
     "they are on", "on exam", "on examination", "o/e", "obs", "observations", "vitals", "bloods",
     "ecg", "ct", "cxr", "x-ray", "imaging", "temp", "temperature", "i think", "i'm worried", "worried",
     "i'm concerned", "concerned", "likely", "impression", "could you", "would you", "can you",
     "please", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
-    "ceased", "withheld", "given", "allergic", "allergies"];
+    "ceased", "withheld", "given", "allergic", "allergies", "plan", "i'd be grateful", "would you be able"];
   var CUE_RE = new RegExp("\\s+(?=(" + CUES.map(function (c) {
     return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   }).join("|") + ")(?![a-z]))", "gi");
@@ -149,5 +150,90 @@
     });
   }
 
-  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords };
+  /* ---------- cleaning up dictated text (on the phone) ----------
+   * - spoken punctuation: "full stop", "comma", "question mark", "new line"
+   *   ("period" is left alone: it can be clinical, e.g. "last menstrual period")
+   * - spoken numbers to digits: "thirty eight point six" -> 38.6,
+   *   "one twenty over eighty" -> 120/80, "ninety four percent" -> 94%
+   *   (a lone small number like "one" is only changed next to a unit or obs word)
+   * - spelled-out letters joined: "E C G" -> ECG; a few common mishears (trope -> trop)
+   */
+  var SMALL = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  var TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  // Longest words first, so "eighty" is not read as "eight" + "y".
+  var NUM_WORD = "(?:" + SMALL.concat(Object.keys(TENS), ["hundred", "thousand"])
+    .sort(function (x, y) { return y.length - x.length; }).join("|") + ")(?![a-z])";
+  var NUM_RUN = new RegExp("\\b" + NUM_WORD + "(?:(?:[\\s-]+|\\s+and\\s+)(?:" + NUM_WORD + "|point)\\b)*", "gi");
+  var UNIT_AFTER = /^\s*(percent|per cent|%|mg|mcg|g|kg|units?|ml|l|litres?|liters?|mmol|umol|bpm|days?|weeks?|months?|years?|yo|hours?|hrs?|minutes?|mins?|times|over|degrees|am|pm|o'clock)\b/i;
+  var WORD_BEFORE = /\b(hr|bp|rr|sats?|temp|gcs|k|na|hb|trop|lactate|crp|wcc|inr|bed|ward|day|stage|grade|pgy|level|room|post-?op day|gravida|para|ews|score)\s*$/i;
+
+  function wordValue(w) {
+    var i = SMALL.indexOf(w);
+    if (i !== -1) return { v: i, t: i < 10 ? "unit" : "teen" };
+    if (TENS[w]) return { v: TENS[w], t: "tens" };
+    return { v: w === "hundred" ? 100 : 1000, t: w };
+  }
+
+  // Words of one run (no "point") to a number. Handles "one hundred and four",
+  // "ninety four", the obs shorthand "one twenty" (= 120) and digit strings ("one one two").
+  function wholeNumber(words) {
+    var total = 0, cur = 0, last = null;
+    words.forEach(function (w) {
+      var x = wordValue(w);
+      if (x.t === "hundred") cur = (cur || 1) * 100;
+      else if (x.t === "thousand") { total += (cur || 1) * 1000; cur = 0; }
+      else if (last === "unit" && (x.t === "tens" || x.t === "teen")) cur = cur * 100 + x.v;   // one twenty
+      else if (last === "unit" && x.t === "unit") cur = cur * 10 + x.v;                       // one one two
+      else if ((last === "tens" || last === "teen") && x.t !== "unit") cur = cur * 100 + x.v;  // nineteen ninety
+      else cur += x.v;
+      last = x.t;
+    });
+    return total + cur;
+  }
+
+  function spokenNumber(run) {
+    var words = run.toLowerCase().replace(/\band\b/g, " ").split(/[\s-]+/).filter(Boolean);
+    var p = words.indexOf("point");
+    var intWords = p === -1 ? words : words.slice(0, p);
+    var decWords = p === -1 ? [] : words.slice(p + 1);
+    if (!intWords.length || intWords.indexOf("point") !== -1) return null;
+    if (decWords.some(function (w) { var i = SMALL.indexOf(w); return i === -1 || i > 9; })) return null;
+    var n = String(wholeNumber(intWords));
+    if (decWords.length) n += "." + decWords.map(function (w) { return SMALL.indexOf(w); }).join("");
+    return { text: n, words: intWords.length + (decWords.length ? decWords.length + 1 : 0) };
+  }
+
+  var MISHEARS = [
+    [/\btropes\b/gi, "trops"], [/\btrope\b/gi, "trop"],
+    [/\bsat's\b/gi, "sats"], [/\bsatts\b/gi, "sats"],
+  ];
+
+  function clean(text) {
+    var t = String(text || "");
+    // spoken punctuation
+    t = t.replace(/[ \t]*\b(new (line|paragraph)|next line)\b[ \t,.]*/gi, "\n")
+      .replace(/[ \t]*\bfull stop\b/gi, ".")
+      .replace(/[ \t]*\bquestion mark\b/gi, "?")
+      .replace(/[ \t]*\bcomma\b/gi, ",")
+      .replace(/([.?!])(?=[A-Za-z])/g, "$1 ")
+      .replace(/([.?!]\s+|\n\s*|^\s*)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+    // spoken numbers
+    t = t.replace(NUM_RUN, function (run, offset, whole) {
+      var n = spokenNumber(run);
+      if (!n) return run;
+      var after = whole.slice(offset + run.length), before = whole.slice(0, offset);
+      var big = n.words > 1 || Number(n.text) >= 10;
+      if (!big && !UNIT_AFTER.test(after) && !WORD_BEFORE.test(before)) return run;
+      return n.text;
+    });
+    t = t.replace(/(\d)\s+over\s+(\d)/gi, "$1/$2")
+      .replace(/(\d)\s*(percent|per cent)\b/gi, "$1%");
+    // spelled-out capitals: "E C G" -> "ECG"
+    t = t.replace(/\b[A-Z](?: [A-Z]\b){1,4}/g, function (m) { return m.replace(/ /g, ""); });
+    MISHEARS.forEach(function (m) { t = t.replace(m[0], m[1]); });
+    return t;
+  }
+
+  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean };
 })(typeof window !== "undefined" ? window : globalThis);
