@@ -923,12 +923,10 @@
         ta);
     }
 
-    // "Your question in one sentence" first, with the guide's own wording (verbatim) as the model.
+    // "Your question" first; a button copies the guide's own wording (verbatim) in to start from.
     var defineItems = byKind(s, "define").reduce(function (all, sec) { return all.concat(sec.items); }, []);
     function questionBox() {
-      var box = area("q", "Your question", defineItems.length
-        ? ["The guide suggests: ", defineItems.map(function (t, i) { return [i ? " / " : "", richText(t)]; })]
-        : "What you need from them, said up front.", 3,
+      var box = area("q", "Your question", null, 3,
         "e.g. Review of a 72 yo man with suspected NSTEMI for advice on management.");
       if (defineItems.length) {
         add(box, h("div", { class: "call-actions" }, h("button", { type: "button", class: "call-btn", onclick: function () {
@@ -1138,9 +1136,7 @@
     var card = h("details", { class: "card call", open: CALL_FIELDS.some(function (k) { return (saved[k] || "").trim(); }) || null },
       h("summary", null, h("h2", { id: "call-h" }, "Prepare your call (ISBAR)"), icon("chevron", 18)),
       h("div", null,
-        h("p", { class: "note mt4" }, "Start with your question, then type or dictate the story in any order and sort it into ISBAR. "
-          + "Saved on this phone only, deleted 12 hours after your last edit. Dictating uses your phone's speech service "
-          + "(Apple or Google may process the audio). Leave out names, MRN and date of birth."),
+        h("p", { class: "note mt4" }, "Start with your question, then type or dictate the story in any order and sort it into ISBAR."),
         questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
         h("div", { class: "call-actions" }, micBtn, sortBtn),
