@@ -253,3 +253,14 @@ test("boxes read as sentences: capitals, commas, question marks, no leading 'and
     assert.ok(!/^(On|And), /.test(v), v);
   }
 });
+
+test("iPhone-style dictation: hyphenated age, fall, femur, smoking land sensibly", () => {
+  const sp = ISBAR.spell(ISBAR.clean("63-year-old lady who had a four from home independent ADL's left leg is internally rotated. X-ray shows neck of female fracture. 10 cigarettes a day"));
+  const r = copy(ISBAR.sort(sp.text));
+  assert.match(r.s, /^63-year-old lady who had a fall from home\.$/);
+  assert.match(r.b, /Independent ADL's/);
+  assert.match(r.b, /10 cigarettes a day/);
+  assert.match(r.a, /Left leg is internally rotated\./);
+  assert.match(r.a, /neck of femur fracture/);
+  assert.strictEqual(ISBAR.spell("had a full blood count and a full recovery").fixes.length, 0);
+});

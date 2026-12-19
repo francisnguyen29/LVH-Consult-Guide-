@@ -21,7 +21,7 @@
     ],
     s: [
       [/\b(calling (about|regarding|re|for)|i'?m calling|the reason)\b/, 3],
-      [/\b\d{1,3} ?(yo|y\/o|y\.o\.|years? old|year-old|yr old|m|f)\b/, 2],
+      [/\b\d{1,3}[- ]?(yo|y\/o|y\.o\.|years?[- ]old|yrs?[- ]old|m|f)\b/, 2],
       [/\b(now|today|tonight|currently|this (morning|afternoon|evening)|overnight|acute(ly)?|new|sudden(ly)?|presenting with|has developed|developed)\b/, 1],
     ],
     b: [
@@ -80,7 +80,8 @@
         "depression", "anxiety", "ptsd", "aaa", "pvd", "pad", "stroke", "dvt", "pe", "hereditary angioedema",
         "g\\d+ ?p\\d+", "primip\\w*", "multip\\w*", "weeks gestation", "gestation", "\\d+ ?\\/40", "pregnan\\w*",
         "glaucoma", "cataracts?", "contact lens(es)?", "osteoporosis", "obes(e|ity)", "bmi",
-        "intellectual disability", "autism", "ndis", "scleroderma", "systemic sclerosis", "lam", "lymphangioleiomyomatosis",
+        "intellectual disability", "autism", "ndis", "cigarettes?", "smok(es|ing|er)", "vap(es|ing)",
+        "independent( with)?( (his|her|all))? adl'?s?", "scleroderma", "systemic sclerosis", "lam", "lymphangioleiomyomatosis",
         "melanoma", "vp shunt", "shunt", "small cell", "pancreatitis", "postpartum", "returned from", "travel(led)?"], 2],
       // Medicines and treatments (2)
       [["on (iv|oral|po|sc|im|subcut)", "tacrolimus", "mycophenolate", "cyclosporin", "azathioprine",
@@ -117,7 +118,7 @@
         "pronator drift", "petechiae", "purpura", "bruising", "rash", "blister\\w*", "nikolsky", "mucosal",
         "ulcerat\\w*", "erythema\\w*", "swollen", "swelling", "effusion", "pulses?", "dorsalis pedis",
         "posterior tibial", "radial pulse", "cap(illary)? refill", "sensation", "neurovascular(ly)?", "nv intact",
-        "shortened", "externally rotated", "deformity", "compartment", "laceration", "unable to (flex|extend|move|weight bear)",
+        "shorten(ed)?", "(externally|internally) rotated", "rotated", "deformity", "compartment", "laceration", "unable to (flex|extend|move|weight bear)",
         "stridor", "drooling", "muffled", "trismus", "uvula", "pupils?", "sluggish", "midline shift",
         "seatbelt sign", "primary survey", "secondary survey", "fast( scan)?", "wound", "ooz\\w*", "dehisc\\w*",
         "agitat\\w*", "internal stimuli", "suicidal", "ideation", "hallucinat\\w*", "delusion\\w*", "psychotic",
@@ -197,9 +198,12 @@
     "could i", "can i", "happy for you", "take over", "what would you", "calling about", "calling regarding",
     "i'm calling", "lmp", "last menstrual", "previous", "she is", "he is", "she's", "he's", "she now", "he now", "she has", "he has", "she was", "he was",
     "urine output", "echo", "afebrile", "lives", "is he", "is she", "goals of care", "organism", "failed", "we need",
-    "concerned", "i'm concerned", "blood pressure", "bp", "blood film", "could we", "can we", "motorbike", "pedestrian", "mva", "mvc"];
+    "concerned", "i'm concerned", "blood pressure", "bp", "blood film", "externally rotated", "internally rotated",
+    "independent", "smokes", "smoker", "could we", "can we", "motorbike", "pedestrian", "mva", "mvc"];
   // Cues written as patterns: an age ("45 year old"), a gestation ("32 weeks"), a test and its number ("lactate 6.2").
-  var CUE_PATTERNS = ["\\d+ (?:year|yr|yo|weeks?\\b(?! ago))", "(?:could|can|would) (?:\\w+ ){0,2}(?:see|review|come|accept|take|assess|advise)"];
+  var CUE_PATTERNS0 = ["\\d+[- ](?:year|yr|yo|weeks?\\b(?! ago))", "(?:could|can|would) (?:\\w+ ){0,2}(?:see|review|come|accept|take|assess|advise)"];
+  // [0] numbers (an age, a gestation): only short words block a split before them. [1..] word-like cues.
+  var CUE_PATTERNS = [CUE_PATTERNS0[0] + "|\\d+ cigarettes", CUE_PATTERNS0[1], "(?:left|right) (?:leg|arm|hip|knee|ankle|wrist|shoulder|foot|hand) (?:is|was|looks)"];
   // Not after "no / nil / any ...": "no allergies" stays together.
   // Not after "no / nil / any ...": "no allergies" stays together; nor after a word that needs the next one.
   // Numbers (ages, gestations, results) only wait for a few short words: "review her 32 weeks pregnant" splits.
@@ -323,7 +327,7 @@
       return before.split(/\s+/).length >= 2 && !/[,.]$/.test(before) && !DANGLING.test(before) ? ", " : m;
     });
   }
-  var NEW_SENTENCE = /^(\d+ ?(?:year|yr|yo)|worried|concerned|likely|impression|ddx|plan|exam|i|i'm|i've|i'd|i think|we|we'd|he|she|they|he's|she's|it's|could|can|would|will|please|background|on exam|o\/e|obs|bloods|imaging|ct|echo|x-?ray|known|my|our|there)\b/i;
+  var NEW_SENTENCE = /^(\d+[- ]?(?:year|yr|yo)|worried|concerned|likely|impression|ddx|plan|exam|i|i'm|i've|i'd|i think|we|we'd|he|she|they|he's|she's|it's|could|can|would|will|please|background|on exam|o\/e|obs|bloods|imaging|ct|echo|x-?ray|known|my|our|there)\b/i;
   var QUESTION = /^((could|can|would|will|should|shall) (you|we|i|someone|somebody|they|he|she|it|\w+ (see|review|come|accept|take|assess|advise))|(is|are|do|does|did) (you|we|it|he|she|they|this|that|there)|what|how|when|where|who|which|any chance)\b/i;
   function tidyBox(list, k) {
     var out = "", prevIdx = -2;
@@ -442,9 +446,22 @@
       : orig.charAt(0) === orig.charAt(0).toUpperCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
   }
   // spell(text) -> { text, fixes: [[heard, fixed], ...] }
+  // Mishearings that are real English words, fixed only where the words around them make the meaning clear.
+  var PHRASES = [
+    [/\b(a|the) (full|four|4|fault|foal|fold|for)(?=[.,]|$| (from|at|on|onto|in|out of|off|down|while|today|yesterday|overnight|this|last|and|with|hip|head|knee|wrist|shoulder|back|leg|arm|mechanical|unwitnessed|witnessed|landing)\b)/gi, "$1 fall"],
+    [/\b(neck of|shaft of|head of|fractured|fracture of the|fractured neck of) (female|fema|fama|femme|feemer|for me)\b/gi, "$1 femur"],
+    [/\b(female|fema|fama|femme|feemer) (fracture|shaft|head)\b/gi, "femur $2"],
+  ];
   function spell(text) {
     text = String(text || "");
     var fixes = [], tokens = [], re = /[A-Za-z][A-Za-z']*/g, m;
+    PHRASES.forEach(function (ph) {
+      text = text.replace(ph[0], function (whole) {
+        var fixed = whole.replace(new RegExp(ph[0].source, "i"), ph[1]);
+        if (fixed !== whole) fixes.push([whole, fixed]);
+        return fixed;
+      });
+    });
     while ((m = re.exec(text))) tokens.push({ s: m.index, e: m.index + m[0].length, w: m[0] });
     var out = "", pos = 0;
     for (var i = 0; i < tokens.length; i++) {
