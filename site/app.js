@@ -314,6 +314,8 @@
   }
   var index = [];
   function buildIndex() {
+    // The guide's own words (lower case, so not people's names) are never "corrected" by the call builder's spelling fixer.
+    if (window.ISBAR && ISBAR.addCommon) ISBAR.addCommon(JSON.stringify(guide).match(/\b[a-z]{4,}\b/g), 2);
     index = guide.specialties.map(function (s) {
       var texts = [];
       ["inHours", "afterHours", "pathway"].forEach(function (k) {
@@ -1029,7 +1031,7 @@
       if (!story) { fields.story.focus(); return; }
       var hasText = BOXES.some(function (b) { return fields[b[0]].value.trim(); });
       if (hasText && !window.confirm("Replace what is in the ISBAR boxes with the sorted story?")) return;
-      var sorted = ISBAR.sort(ISBAR.clean(story));
+      var sorted = ISBAR.sort(fixSpelling(ISBAR.clean(story)));
       BOXES.forEach(function (b) { fields[b[0]].value = sorted[b[0]]; });
       changed();
       fields.i.focus();
@@ -1039,6 +1041,19 @@
     // Each phrase is cleaned up (ISBAR.clean) and added to the story. Hidden where unsupported.
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var live = h("p", { class: "call-live small", "aria-live": "polite" });
+    // Spelling: dictation mishears medical words ("a picks a ban"). ISBAR.spell fixes them on the phone
+    // and we list what changed, so nothing is changed silently.
+    var spellNote = h("p", { class: "call-fixed small", hidden: true });
+    var spellFixes = {};
+    function fixSpelling(text) {
+      if (!ISBAR.spell) return text;
+      var r = ISBAR.spell(text);
+      r.fixes.forEach(function (f) { spellFixes[f[0]] = f[1]; });
+      var list = Object.keys(spellFixes).map(function (k) { return k + " → " + spellFixes[k]; });
+      spellNote.hidden = !list.length;
+      spellNote.textContent = list.length ? "Spelling fixed: " + list.join(", ") + ". Check and edit if wrong." : "";
+      return r.text;
+    }
     var micLabel = h("span", null, "Dictate");
     // One listening session per tap. Every handler checks it still belongs to the current
     // session, so a late "end" from an old session can never break a new one. Nothing restarts
@@ -1069,7 +1084,7 @@
       return out.join(" ");
     }
     function joinStory(base, spoken) {
-      var t = ISBAR.clean(spoken).trim();
+      var t = fixSpelling(ISBAR.clean(spoken)).trim();
       if (!t) return base;
       t = t.charAt(0).toUpperCase() + t.slice(1);
       var cur = base.replace(/\s+$/, "");
@@ -1193,6 +1208,7 @@
       if (!window.confirm("Delete this story and script from this phone?")) return;
       cancelDictation();
       CALL_FIELDS.forEach(function (k) { fields[k].value = ""; });
+      spellFixes = {}; spellNote.hidden = true; spellNote.textContent = "";
       setUrgency("");
       clearTimeout(timer);
       saveCall(s.id, values());
@@ -1207,6 +1223,7 @@
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
         h("div", { class: "call-actions" }, micBtn, sortBtn),
         live,
+        spellNote,
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
         urgencyRow,
         gaps,

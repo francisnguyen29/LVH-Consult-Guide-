@@ -6,7 +6,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../site/isbar.js"), "utf8"), ctx);
+for (const f of ["words.js", "medwords.js", "isbar.js"]) {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../site/" + f), "utf8"), ctx);
+}
 const ISBAR = ctx.window.ISBAR;
 const copy = (x) => JSON.parse(JSON.stringify(x));
 
@@ -200,4 +202,34 @@ test("rare consults for every specialty (in order, jumbled, missing parts) sort 
     for (const k of empty) if (r[k]) wrong.push(`${name} (${kind}): ${k} should be empty`);
   }
   assert.deepStrictEqual(wrong, []);
+});
+
+test("spelling: misheard and misspelt medical words are fixed", () => {
+  const cases = [
+    ["started on a picks a ban yesterday", "apixaban"], ["trope onion was 850", "troponin"], ["apixiban", "apixaban"],
+    ["hemoglobin is 72", "haemoglobin"], ["bilateral edema", "oedema"], ["three days of diarrhea", "diarrhoea"],
+    ["on rivoroxaban", "rivaroxaban"], ["on clozepine", "clozapine"], ["pembrolizamab", "pembrolizumab"],
+    ["on enoxaparine", "enoxaparin"], ["atrial fibrilation", "fibrillation"], ["on meropenum", "meropenem"],
+    ["creatinin 140", "creatinine"], ["levetiracetum", "levetiracetam"], ["started allopurinal", "allopurinol"],
+    ["on tick a grellor", "ticagrelor"], ["on metro nidazole", "metronidazole"], ["noradrenalin 15", "noradrenaline"],
+  ];
+  for (const [heard, want] of cases) {
+    const r = ISBAR.spell(heard);
+    assert.ok(r.text.includes(want), `${heard} -> ${r.text}`);
+    assert.ok(r.fixes.length >= 1);
+  }
+  assert.strictEqual(ISBAR.spell("Hemoglobin 72").text, "Haemoglobin 72");   // keeps the capital
+});
+
+test("spelling: correct text, names, places and shorthand are left alone", () => {
+  const texts = [
+    ...require("./isbar_corpus.js").map((x) => x[0]),
+    ...Object.values(require("./isbar_specialties.js")).flat().map((x) => x[0]),
+    ...require("./isbar_rare.js").map((x) => x[2]),
+    "Hi it is Priya Nguyen calling from Liverpool, Campbelltown, Bankstown and Fairfield",
+    "obs bloods trops sats lytes endone panadol targin keppra lasix bd tds prn mane nocte nbm idc picc hba1c ctpa nstemi rosc",
+    "thrombolysis haemorrhagic hypotension perfusion sedation secretions laceration deviated stent sternal dysphagia urticarial",
+    "with the stone size depression in could psych see him embolise him",
+  ];
+  for (const t of texts) assert.strictEqual(JSON.stringify(ISBAR.spell(t).fixes), "[]", t);
 });

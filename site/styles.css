@@ -457,6 +457,8 @@ details.card.call summary h2 { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .call-btn.mic.listening svg { animation: none; } }
 .call-live { margin-top: 6px; min-height: 0; }
 .call-live:empty { display: none; }
+.call-fixed { margin-top: 6px; color: var(--muted); }
+.call-fixed[hidden] { display: none; }
 .call-btn[hidden] { display: none; }
 .call-script { background: var(--shade); border-radius: 8px; padding: 10px 12px; margin-top: 6px; font-size: 15px; line-height: 1.5; }
 .call-script p + p { margin-top: 8px; }

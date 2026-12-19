@@ -290,6 +290,131 @@
     return res;
   }
 
+  // ---- Spelling fixer for dictated text (on the phone, no network) -------------------------------
+  // The phone's speech engine can't be taught medical words, so it writes near misses ("apixiban"),
+  // US spellings ("hemoglobin") or sound-alike English words ("a picks a ban"). We fix them against
+  // a medical word list (site/medwords.js plus the guide's own words), and never touch a word on
+  // the common-English list (site/words.js). Only the user's own text is changed, never guide text.
+  var COMMON = Object.create(null), MED = Object.create(null), SKEL = Object.create(null), MED_LIST = [];
+  // Known words are never changed. Medical ones (level 2, e.g. the guide's words) also stop a sound-alike join.
+  function addCommon(words, level) { (words || []).forEach(function (w) { w = String(w).toLowerCase(); COMMON[w] = Math.max(COMMON[w] || 0, level || 1); }); }
+  function skeleton(w) {
+    // How a word sounds, roughly: consonants only, sound-alikes merged ("a picks a ban" = "apixaban").
+    w = w.toLowerCase().replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/x/g, "ks").replace(/ck/g, "k")
+      .replace(/c(?=[eiy])/g, "s").replace(/[cq]/g, "k").replace(/z/g, "s");
+    return (w.charAt(0) + w.slice(1).replace(/[aeiouyhw]/g, "")).replace(/(.)\1+/g, "$1");
+  }
+  function usVariants(w) {
+    // haemoglobin -> hemoglobin, oedema -> edema, catheterise -> catheterize
+    var out = [w.replace(/ae/g, "e").replace(/oe/g, "e")];
+    if (/is(e|ed|es|ing|ation)$/.test(w)) out.push(w.replace(/is(e|ed|es|ing|ation)$/, "iz$1"));
+    return out.filter(function (v) { return v !== w; });
+  }
+  var US = Object.create(null);
+  function addMedical(words, weight, withUS) {
+    (words || []).forEach(function (w) {
+      w = String(w);
+      var low = w.toLowerCase();
+      if (!/^[a-z]{4,}$/.test(low)) return;
+      if (!MED[low]) {
+        MED[low] = { word: low, n: 0 };
+        MED_LIST.push(MED[low]);
+        if (low.length >= 7) (SKEL[skeleton(low)] = SKEL[skeleton(low)] || []).push(MED[low]);
+        if (withUS) usVariants(low).forEach(function (v) { if (v.length >= 5) US[v] = low; });
+      }
+      MED[low].n += weight || 1;
+    });
+  }
+  // Damerau-Levenshtein distance, giving up past max.
+  function distance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var low = max + 1;
+      for (j = 1; j <= b.length; j++) {
+        var c = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+        if (d[i][j] < low) low = d[i][j];
+      }
+      if (low > max) return max + 1;
+    }
+    return d[a.length][b.length];
+  }
+  function known(low) { return COMMON[low] || MED[low]; }
+  // Different endings of the same word ("ataxic" / "ataxia") are not spelling mistakes.
+  var ENDINGS = /^(|s|es|ic|ia|is|y|ies|ed|ing|ive|ion|ions|ous|al|ally|ly|ics|ist)$/;
+  function sameStem(a, b) {
+    var i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (i >= 4 && ENDINGS.test(a.slice(i)) && ENDINGS.test(b.slice(i))) return true;
+    // one is the other plus a short ending ("urticarial"), except a missing final e ("creatinin")
+    var extra = a.length > b.length ? a.slice(i) : b.slice(i);
+    return i === Math.min(a.length, b.length) && extra.length <= 3 && extra !== "e";
+  }
+  function nearest(low) {
+    var max = 1, best = null, bestD = max + 1, tie = false;
+    for (var k = 0; k < MED_LIST.length; k++) {
+      var m = MED_LIST[k];
+      if (sameStem(low, m.word)) continue;
+      if (m.word.charAt(0) !== low.charAt(0) && m.word.length < 8) continue;   // short words: first letter must match
+      var dd = distance(low, m.word, max);
+      if (dd < bestD || (dd === bestD && best && m.n > best.n)) { tie = dd === bestD && best && m.n === best.n; bestD = dd; best = m; }
+      else if (dd === bestD && best && m.n === best.n) tie = true;
+    }
+    return best && bestD <= max && !tie ? best.word : null;
+  }
+  function keepCase(orig, word) {
+    return orig === orig.toUpperCase() && orig.length > 1 ? word.toUpperCase()
+      : orig.charAt(0) === orig.charAt(0).toUpperCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+  }
+  // spell(text) -> { text, fixes: [[heard, fixed], ...] }
+  function spell(text) {
+    text = String(text || "");
+    var fixes = [], tokens = [], re = /[A-Za-z][A-Za-z']*/g, m;
+    while ((m = re.exec(text))) tokens.push({ s: m.index, e: m.index + m[0].length, w: m[0] });
+    var out = "", pos = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i], low = t.w.toLowerCase(), done = false;
+      // 1. A medical word heard as 2-4 words: "trope onion" -> troponin.
+      for (var n = 4; n >= 2 && !done; n--) {
+        if (i + n > tokens.length) continue;
+        var run = tokens.slice(i, i + n), joined = "", gapOk = true, hasMed = false;
+        run.forEach(function (r, k) {
+          joined += r.w.toLowerCase();
+          if (k && text.slice(run[k - 1].e, r.s) !== " ") gapOk = false;
+          if (MED[r.w.toLowerCase()] || (COMMON[r.w.toLowerCase()] === 2)) hasMed = true;   // a real medical word: leave the run
+        });
+        if (!gapOk || hasMed || joined.length < 7 || /[A-Z]{2}/.test(run.map(function (r) { return r.w; }).join(""))) continue;
+        var cands = (SKEL[skeleton(joined)] || []).filter(function (c) {
+          return c.word.charAt(0) === joined.charAt(0) && Math.abs(c.word.length - joined.length) <= 3
+            && distance(joined, c.word, 3) <= 3;
+        });
+        if (cands.length === 1) {
+          var heard = text.slice(run[0].s, run[n - 1].e);
+          out += text.slice(pos, run[0].s) + keepCase(run[0].w, cands[0].word);
+          fixes.push([heard, cands[0].word]);
+          pos = run[n - 1].e; i += n - 1; done = true;
+        }
+      }
+      if (done) continue;
+      // 2. US spelling of a medical word: hemoglobin -> haemoglobin.
+      var fix = US[low] || null;
+      // 3. Not a word at all, but close to a medical one: apixiban -> apixaban.
+      if (!fix && !known(low) && low.length >= 4 && !(t.w.length <= 5 && t.w === t.w.toUpperCase()) && !/'/.test(low)) fix = nearest(low);
+      if (fix && fix !== low) {
+        out += text.slice(pos, t.s) + keepCase(t.w, fix);
+        fixes.push([t.w, fix]);
+        pos = t.e;
+      }
+    }
+    return { text: out + text.slice(pos), fixes: fixes };
+  }
+  if (root.COMMON_WORDS) addCommon(root.COMMON_WORDS.split(" "));
+  if (root.MED_WORDS) addMedical(root.MED_WORDS, 3, true);
+
   var STOP = ("with without from that this have been when where which what will would there their "
     + "they them then than also only into onto over under upon about after before including include "
     + "relevant available possible needing need needed indicated current recent previous prior "
@@ -411,5 +536,6 @@
     return t;
   }
 
-  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean };
+  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean,
+    spell: spell, addMedical: addMedical, addCommon: addCommon };
 })(typeof window !== "undefined" ? window : globalThis);
