@@ -190,7 +190,7 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **`scripts/sheet-notify.gs` (live in the Sheet's Apps Script):** On every form submission, fetches live
   `guide.json`, optionally calls the free-tier Gemini Interactions API (`gemini-3.8-flash` using
   `GEMINI_API_KEY` in Script Properties) to classify the report and draft a human-reviewed Before → After
-  suggestion, emails `lvhconsultguide@gmail.com`, and logs status in Sheet columns F–G. If the API key
+  suggestion, emails `lvhconsultguide@gmail.com`, and logs status in the "Triage status" / "Triage note" columns (found by header, so new Form questions such as a screenshot upload are safe; uploaded screenshot links are listed in the email). If the API key
   is unset or hits a limit, it still sends the plain notification email cleanly.
 - All accounts (GitHub `lvhconsultguide`, Vercel `lvh-consult-guide`, Google Drive Form/Sheet, free AI
   Studio key) live under the shared role account `lvhconsultguide@gmail.com`. See `HANDOVER.md`.

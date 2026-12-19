@@ -16,6 +16,10 @@
  *        Event source: From spreadsheet
  *        Event type:   On form submit
  *      Save and approve once.
+ *
+ * Columns are found by their header, so adding a question to the Form (e.g. a screenshot upload)
+ * doesn't break anything. Status and note go in columns headed "Triage status" and "Triage note"
+ * (added at the right if missing). Uploaded screenshots are listed in the email as Drive links.
  */
 
 var NOTIFY_EMAIL = "lvhconsultguide@gmail.com, francisnguyen29@gmail.com"; // comma-separated emails allowed
@@ -26,11 +30,21 @@ var GEMINI_MODEL = "gemini-3.8-flash"; // free-tier model; update here if Google
 function onFormSubmit(e) {
   var sheet = (e && e.range) ? e.range.getSheet() : SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   var row = (e && e.range) ? e.range.getRow() : sheet.getLastRow();
-  var vals = sheet.getRange(row, 1, 1, 5).getValues()[0];
+  var lastCol = sheet.getLastColumn();
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h || "").trim(); });
+  var vals = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+  function col_(re, fallback) {
+    for (var i = 0; i < headers.length; i++) if (re.test(headers[i])) return i;
+    return fallback;
+  }
+  function val_(re, fallback) { var i = col_(re, fallback); return i == null || i < 0 ? "" : vals[i]; }
+  // The first four Form columns never move (new questions are added to the right).
   var timestamp = vals[0];
   var page = String(vals[1] || "General").trim();
   var report = String(vals[2] || "").trim();
   var reporter = String(vals[3] || "Anonymous").trim();
+  // A file-upload question saves Drive links, comma-separated.
+  var shots = String(val_(/screenshot|upload|image|photo|picture|file/i, -1) || "").split(/\s*,\s*/).filter(String);
 
   var live = lookupCurrentSpec_(page);
   var triage = triageWithGemini_(page, report, live.fullText);
@@ -50,6 +64,11 @@ function onFormSubmit(e) {
     report,
     ""
   ];
+  if (shots.length) {
+    lines.push("Screenshots (in the Form's Drive folder):");
+    shots.forEach(function (u) { lines.push("  " + u); });
+    lines.push("");
+  }
 
   if (triage) {
     lines.push("Suggested triage (Gemini — review before editing):");
@@ -80,7 +99,11 @@ function onFormSubmit(e) {
 
   var stamp = Utilities.formatDate(new Date(), "Australia/Sydney", "yyyy-MM-dd HH:mm");
   var note = triage ? (triage.summary + " (" + stamp + ")") : ("Email sent " + stamp);
-  sheet.getRange(row, 6, 1, 2).setValues([[status, note]]);
+  var sc = col_(/^triage status$|^status$/i, -1), nc = col_(/^triage note$|^note$/i, -1);
+  if (sc < 0) { sc = lastCol; sheet.getRange(1, sc + 1).setValue("Triage status"); lastCol++; }
+  if (nc < 0) { nc = lastCol; sheet.getRange(1, nc + 1).setValue("Triage note"); }
+  sheet.getRange(row, sc + 1).setValue(status);
+  sheet.getRange(row, nc + 1).setValue(note);
 }
 
 function triageWithGemini_(page, report, currentText) {
