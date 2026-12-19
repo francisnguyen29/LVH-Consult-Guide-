@@ -210,7 +210,6 @@
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
       h("div", { class: "links" }, correctionLink(subject), screenshotLink(subject),
-        sourceLink("Full original guide"),
         onAbout ? null : h("a", hashLink("/#/about"), "About this guide")));
   }
   function sourceLink(text) {
