@@ -509,3 +509,8 @@ details.card.call summary h2 { font-size: 15px; }
 .shot-addr { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .shot-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .shot-row .call-btn { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* "Tidy with AI": the exact text that will be sent */
+.ai-panel { margin: 8px 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); }
+.ai-panel[hidden] { display: none; }
+.ai-preview { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--shade); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }

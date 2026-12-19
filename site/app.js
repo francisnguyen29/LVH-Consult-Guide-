@@ -1062,6 +1062,70 @@
       changed();
       fields.i.focus();
     } }, "Sort into ISBAR");
+
+    // "Tidy with AI": optional, opt-in each time. The phone strips identifiers (ISBAR.scrub), shows the
+    // exact text, and only on "Send" posts it to this site's /api/tidy, which asks Google Gemini (free
+    // tier) and returns the ISBAR boxes. Hidden unless the site has a key set (GET /api/tidy) and online.
+    var aiBtn = h("button", { type: "button", class: "call-btn", hidden: true }, "Tidy with AI");
+    var aiPreview = h("p", { class: "ai-preview" });
+    var aiMsg = h("p", { class: "small", "aria-live": "polite" });
+    var aiSend = h("button", { type: "button", class: "call-btn primary" }, "Send");
+    var aiCancel = h("button", { type: "button", class: "call-btn" }, "Cancel");
+    var aiPanel = h("div", { class: "ai-panel small", hidden: true },
+      h("p", null, h("strong", null, "This exact text will be sent to Google Gemini: "),
+        "Google's free service may use it to improve its products, and people at Google may read it. ",
+        "Don't include names, MRNs, dates of birth or anything else that identifies the patient."),
+      aiPreview,
+      h("div", { class: "call-actions" }, aiSend, aiCancel),
+      aiMsg);
+    var aiText = "";
+    function aiClose() { aiPanel.hidden = true; aiMsg.textContent = ""; aiSend.disabled = false; }
+    aiCancel.onclick = aiClose;
+    aiBtn.onclick = function () {
+      var story = fields.story.value.trim();
+      if (!story) { fields.story.focus(); return; }
+      var sc = ISBAR.scrub(fixSpelling(ISBAR.clean(story)));
+      aiText = sc.text;
+      aiPreview.textContent = aiText;
+      aiMsg.textContent = sc.removed.length ? "Removed before sending: " + sc.removed.join(", ") + "." : "";
+      aiPanel.hidden = false;
+      aiSend.disabled = false;
+      aiSend.focus();
+    };
+    aiSend.onclick = function () {
+      var hasText = BOXES.some(function (b) { return fields[b[0]].value.trim(); });
+      if (hasText && !window.confirm("Replace what is in the ISBAR boxes with the AI's version?")) return;
+      aiSend.disabled = true;
+      aiMsg.textContent = "Asking the AI…";
+      var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+      fetch("/api/tidy", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({ story: aiText, specialty: s.name }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          clearTimeout(timer);
+          if (!x.ok) throw new Error((x.j && x.j.error) || "The AI didn't answer.");
+          BOXES.forEach(function (b) { fields[b[0]].value = x.j[b[0]] || ""; });
+          changed();
+          aiPanel.hidden = true;
+          var extra = ISBAR.newNumbers(aiText, x.j);
+          var fixedList = (x.j.fixed || []).map(function (f) { return f[0] + " → " + f[1]; });
+          live.textContent = "Tidied by AI. Check every box before you call: AI can make mistakes."
+            + (fixedList.length ? " Words it changed: " + fixedList.join(", ") + "." : "")
+            + (extra.length ? " Numbers that weren't in your story: " + extra.join(", ") + ". Check or delete them." : "");
+          fields.i.focus();
+        })
+        .catch(function (e) {
+          clearTimeout(timer);
+          aiSend.disabled = false;
+          aiMsg.textContent = (e && e.name === "AbortError" ? "The AI took too long." : (e && e.message) || "The AI didn't answer.")
+            + " You can use Sort into ISBAR instead.";
+        });
+    };
+    if (window.fetch && navigator.onLine !== false) {
+      fetch("/api/tidy", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && j.ready) aiBtn.hidden = false; }).catch(function () {});
+    }
     // Dictate: the browser's speech recognition (Safari / Chrome). The phone's speech service
     // (Apple or Google) may process the audio, as the keyboard mic does; the app itself sends nothing.
     // Each phrase is cleaned up (ISBAR.clean) and added to the story. Hidden where unsupported.
@@ -1343,6 +1407,7 @@
       cancelDictation();
       CALL_FIELDS.forEach(function (k) { fields[k].value = ""; });
       spellFixes = {}; spellNote.hidden = true; spellNote.textContent = "";
+      aiClose(); live.textContent = "";
       setUrgency("");
       clearTimeout(timer);
       saveCall(s.id, values());
@@ -1355,7 +1420,8 @@
         h("p", { class: "note mt4" }, "Start with your question, then type or dictate the story in any order and sort it into ISBAR."),
         questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
-        h("div", { class: "call-actions" }, micBtn, kbBtn, sortBtn),
+        h("div", { class: "call-actions" }, micBtn, kbBtn, sortBtn, aiBtn),
+        aiPanel,
         live,
         spellNote,
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
@@ -1427,7 +1493,7 @@
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. The app sends nothing anywhere. If you dictate (the Dictate button or your keyboard’s mic), your phone’s speech service may process the audio on Apple’s or Google’s servers.")),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. The app sends nothing anywhere, except when you tap “Tidy with AI” and then Send: that sends the text shown to you (with names, MRNs, dates of birth, mobile numbers and emails removed) to Google Gemini’s free service, which may use it to improve Google’s products. If you dictate (the Dictate button or your keyboard’s mic), your phone’s speech service may process the audio on Apple’s or Google’s servers.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),

@@ -23,6 +23,8 @@ jobs:
         run: node --test tests/tel.test.js
       - name: Call builder sorts stories into ISBAR
         run: node --test tests/isbar.test.js
+      - name: Tidy with AI (identifiers removed, no network)
+        run: node --test tests/tidy.test.js
       - name: No .docx committed
         run: |
           if git ls-files | grep -iE '\.docx$'; then echo "A .docx is committed. Remove it."; exit 1; fi

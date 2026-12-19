@@ -759,6 +759,40 @@
     [/\bsat's\b/gi, "sats"], [/\bsatts\b/gi, "sats"],
   ];
 
+  // ---- For "Tidy with AI": the only text that ever leaves the phone, and only when the user taps Send
+  // after seeing it. scrub() removes identifiers (titled names, MRNs and long numbers, dates of birth,
+  // mobile numbers, emails); api/tidy.js removes them again. newNumbers() lists numbers in the AI's
+  // answer that weren't in the story, so the user is told to check them.
+  var SCRUB = [
+    /\b(?:[Mm]r|[Mm]rs|[Mm]s|Miss|[Mm]x|MR|MRS|MS)\.?\s+[A-Z][a-z'-]+(?:\s+[A-Z][a-z'-]+)?/g,
+    /\b(?:mrn|urn|mrn number|medical record number|record number)\s*(?:is|:|number)?\s*[a-z]?\d{4,10}\b/gi,
+    /\b\d{6,10}\b/g,
+    /\b(?:dob|date of birth|born on|born)\s*(?:is|:)?\s*\d{1,2}[\/.\- ]\d{1,2}[\/.\- ]\d{2,4}\b/gi,
+    /\b\d{1,2}[\/.]\d{1,2}[\/.](?:19|20)\d{2}\b/g,
+    /(?:\+?61\s?|0)4\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/g,
+    /\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g
+  ];
+  function scrub(text) {
+    var removed = [];
+    text = String(text || "");
+    SCRUB.forEach(function (re) {
+      text = text.replace(re, function (m) { removed.push(m); return "[removed]"; });
+    });
+    return { text: text, removed: removed };
+  }
+  function numbersIn(t) {
+    return (String(t || "").match(/\d+(?:\.\d+)?/g) || []);
+  }
+  function newNumbers(story, boxes) {
+    var have = Object.create(null);
+    numbersIn(clean(story)).concat(numbersIn(story)).forEach(function (n) { have[n] = true; });
+    var out = [];
+    KEYS.forEach(function (k) {
+      numbersIn(boxes[k]).forEach(function (n) { if (!have[n] && out.indexOf(n) === -1) out.push(n); });
+    });
+    return out;
+  }
+
   function clean(text) {
     var t = String(text || "");
     // spoken punctuation
@@ -785,6 +819,6 @@
     return t;
   }
 
-  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean,
+  root.ISBAR = { scrub: scrub, newNumbers: newNumbers, sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean,
     spell: spell, addMedical: addMedical, addCommon: addCommon };
 })(typeof window !== "undefined" ? window : globalThis);

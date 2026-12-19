@@ -19,6 +19,7 @@ Everything is owned by the single shared role account **`lvhconsultguide@gmail.c
 | **GitHub repo** | <https://github.com/lvhconsultguide/LVH-Consult-Guide-> | Runs the weekly Monday 06:00 sync (`Actions → Weekly sync`) |
 | **Vercel hosting** | <https://vercel.com/dashboard> (sign in via `lvhconsultguide` GitHub) | Publishes the live site automatically on every GitHub change |
 | **Free Gemini API key** | <https://aistudio.google.com/api-keys> (signed in as `lvhconsultguide@gmail.com`) | Optional free-tier triage inside the Responses Sheet's Apps Script |
+| **Tidy with AI** | Vercel → project `lvh-consult-guide` → Settings → Environment Variables → `GEMINI_API_KEY` | The same free AI Studio key turns on the "Tidy with AI" button in Prepare your call. Delete the variable to turn it off. |
 
 ---
 
