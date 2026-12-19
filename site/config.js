@@ -33,6 +33,10 @@ window.APP_CONFIG = {
   MAINTAINER: "Francis Nguyen (JMO)",
   CONTACT: "lvhconsultguide@gmail.com",
 
+  // "Email a screenshot" links open the phone's mail app addressed here (the app's owner).
+  // Nothing is uploaded by the app itself. Leave empty to hide the links.
+  SCREENSHOT_EMAIL: "lvhconsultguide@gmail.com",
+
   // Warn on the home page when the weekly copy hasn't run for this many days.
   STALE_DAYS: 10,
 };

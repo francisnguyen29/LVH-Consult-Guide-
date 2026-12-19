@@ -177,6 +177,14 @@
     else if (/github\.com\/.+\/issues\/new/.test(url) && subject) url += encodeURIComponent(subject);
     return h("a", { href: url, target: "_blank", rel: "noopener" }, "Report a correction");
   }
+  // Opens the phone's mail app addressed to the app's owner; the user attaches the screenshot.
+  function screenshotLink(subject, text) {
+    if (!CFG.SCREENSHOT_EMAIL) return null;
+    var body = "Page: " + (subject || "General") + "\n\nWhat went wrong:\n\n\n"
+      + "Attach your screenshot(s). Please crop or blur any patient names, MRNs, dates of birth or other identifying details first.";
+    return h("a", { href: "mailto:" + CFG.SCREENSHOT_EMAIL + "?subject=" + encodeURIComponent("LVH Consult Guide screenshot: " + (subject || "General"))
+      + "&body=" + encodeURIComponent(body) }, text || "Email a screenshot");
+  }
   function header(opts) {
     var titleEl = h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title);
     var subEl = opts.sub ? h("p", { class: "sub" }, opts.sub) : null;
@@ -201,7 +209,7 @@
     return h("footer", { class: "foot" },
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
-      h("div", { class: "links" }, correctionLink(subject),
+      h("div", { class: "links" }, correctionLink(subject), screenshotLink(subject),
         sourceLink("Full original guide"),
         onAbout ? null : h("a", hashLink("/#/about"), "About this guide")));
   }
@@ -1338,7 +1346,10 @@
         h("p", { class: "subhead" }, "Your script"),
         script,
         h("div", { class: "call-actions" }, readBtn, copyBtn, clearBtn),
-        savedNote));
+        savedNote,
+        CFG.SCREENSHOT_EMAIL ? h("p", { class: "small mt8" }, "Sorted into the wrong box or worded badly? ",
+          screenshotLink(s.name + " (Prepare your call)", "Email a screenshot"),
+          " to the app's maker. Remove patient details first.") : null));
     card.addEventListener("toggle", function () { if (card.open) fitAll(); });
     if (callResize) window.removeEventListener("resize", callResize);
     callResize = fitAll;
