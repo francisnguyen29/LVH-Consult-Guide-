@@ -182,7 +182,7 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 - **Correction form:** Google Form, pre-filled link in `site/config.js` `FEEDBACK_URL`
   (`PAGE_NAME` is replaced with the current page's name).
 - **Phone directory link:** `DIRECTORY_URL` in `site/config.js`.
-- **Screenshots:** `SCREENSHOT_EMAIL` in `site/config.js` (the app owner's inbox). "Email a screenshot" links (page footer, and under Prepare your call) open the phone's mail app with a subject and a reminder to remove patient details; the app uploads nothing. Empty = hidden.
+- **Screenshots:** `SCREENSHOT_EMAIL` in `site/config.js` (the app owner's inbox). "Email a screenshot" (page footer, and under Prepare your call) opens a panel with the address, a Copy address button and an "Open email app" mailto link (on iPhone home-screen apps a bare mailto can open the wrong app), plus a reminder to remove patient details; the app uploads nothing. Empty = hidden.
 - **Original guide link:** `SOURCE_URL`. **Maintainer shown on About:** `MAINTAINER`, `CONTACT` (empty = hidden).
 
 ## Correction reports ($0 forever + free-tier Gemini triage)

@@ -177,13 +177,30 @@
     else if (/github\.com\/.+\/issues\/new/.test(url) && subject) url += encodeURIComponent(subject);
     return h("a", { href: url, target: "_blank", rel: "noopener" }, "Report a correction");
   }
-  // Opens the phone's mail app addressed to the app's owner; the user attaches the screenshot.
+  // "Email a screenshot": a mailto link alone is unreliable on iPhone home-screen apps (it can open
+  // the wrong app), so the button opens a small panel with the address, a Copy button and an
+  // "Open email app" link. The app itself uploads nothing.
   function screenshotLink(subject, text) {
-    if (!CFG.SCREENSHOT_EMAIL) return null;
-    var body = "Page: " + (subject || "General") + "\n\nWhat went wrong:\n\n\n"
-      + "Attach your screenshot(s). Please crop or blur any patient names, MRNs, dates of birth or other identifying details first.";
-    return h("a", { href: "mailto:" + CFG.SCREENSHOT_EMAIL + "?subject=" + encodeURIComponent("LVH Consult Guide screenshot: " + (subject || "General"))
-      + "&body=" + encodeURIComponent(body) }, text || "Email a screenshot");
+    var addr = CFG.SCREENSHOT_EMAIL;
+    if (!addr) return null;
+    var subj = "LVH Consult Guide screenshot: " + (subject || "General");
+    var status = h("span", { class: "small shot-status", "aria-live": "polite" });
+    var panel = h("div", { class: "shot-panel small", hidden: true },
+      h("p", null, "Send your screenshot to ", h("strong", { class: "shot-addr" }, addr),
+        " from any email app, with the subject “" + subj + "”. Crop or blur patient names, MRNs, dates of birth and other identifying details first."),
+      h("div", { class: "shot-row" },
+        h("button", { type: "button", class: "call-btn", onclick: function () {
+          var done = function () { status.textContent = "Address copied. Paste it into your email app."; };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(addr).then(done, function () { status.textContent = "Press and hold the address to copy it."; });
+          else status.textContent = "Press and hold the address to copy it.";
+        } }, "Copy address"),
+        h("a", { class: "call-btn", href: "mailto:" + addr + "?subject=" + encodeURIComponent(subj) }, "Open email app")),
+      status);
+    var btn = h("button", { type: "button", class: "linkish", "aria-expanded": "false", onclick: function () {
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", String(!panel.hidden));
+    } }, text || "Email a screenshot");
+    return { btn: btn, panel: panel };
   }
   function header(opts) {
     var titleEl = h("h1", { class: opts.big ? "title-lg" : null, tabindex: "-1", id: "page-title" }, opts.title);
@@ -206,11 +223,13 @@
       opts.extra || null));
   }
   function footer(subject, onAbout) {
+    var shot = screenshotLink(subject);
     return h("footer", { class: "foot" },
       h("p", null, DISCLAIMER),
       h("p", null, "Guide last updated " + fmtDate(guide && guide.source_modified) + "."),
-      h("div", { class: "links" }, correctionLink(subject), screenshotLink(subject),
-        onAbout ? null : h("a", hashLink("/#/about"), "About this guide")));
+      h("div", { class: "links" }, correctionLink(subject), shot ? shot.btn : null,
+        onAbout ? null : h("a", hashLink("/#/about"), "About this guide")),
+      shot ? shot.panel : null);
   }
   function sourceLink(text) {
     return CFG.SOURCE_URL ? h("a", { href: CFG.SOURCE_URL, target: "_blank", rel: "noopener" }, text) : null;
@@ -1346,9 +1365,11 @@
         script,
         h("div", { class: "call-actions" }, readBtn, copyBtn, clearBtn),
         savedNote,
-        CFG.SCREENSHOT_EMAIL ? h("p", { class: "small mt8" }, "Sorted into the wrong box or worded badly? ",
-          screenshotLink(s.name + " (Prepare your call)", "Email a screenshot"),
-          " to the app's maker. Remove patient details first.") : null));
+        (function () {
+          var shot = screenshotLink(s.name + " (Prepare your call)", "Email a screenshot");
+          return shot ? h("div", { class: "mt8" }, h("p", { class: "small" }, "Sorted into the wrong box or worded badly? ",
+            shot.btn, " to the app's maker."), shot.panel) : null;
+        })()));
     card.addEventListener("toggle", function () { if (card.open) fitAll(); });
     if (callResize) window.removeEventListener("resize", callResize);
     callResize = fitAll;

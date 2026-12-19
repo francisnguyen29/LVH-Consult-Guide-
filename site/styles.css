@@ -501,3 +501,11 @@ details.card.call summary h2 { font-size: 15px; }
 .mt4 { margin-top: 4px; }
 .mt8 { margin-top: 8px; }
 .grid.mt12 { margin-top: 12px; }
+
+/* "Email a screenshot": a button that looks like the links next to it, and its panel */
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; min-height: 44px; }
+.shot-panel { margin-top: 8px; padding: 12px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; }
+.shot-panel[hidden] { display: none; }
+.shot-addr { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.shot-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.shot-row .call-btn { text-decoration: none; display: inline-flex; align-items: center; }
