@@ -1098,7 +1098,7 @@
       aiSend.disabled = true;
       aiMsg.textContent = "Asking the AI…";
       var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+      var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 30000);
       fetch("/api/tidy", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl ? ctl.signal : undefined,
         body: JSON.stringify({ story: aiText, specialty: s.name }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })

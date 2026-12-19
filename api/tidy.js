@@ -56,9 +56,13 @@ async function askGemini(story, specialty, key) {
       contents: [{ role: "user", parts: [{ text: "Specialty being called: " + specialty + "\n\nDictated story:\n" + story }] }],
       generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
     }),
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(25000)
   });
-  if (!res.ok) { const e = new Error("gemini " + res.status); e.status = res.status; throw e; }
+  if (!res.ok) {
+    let reason = "";
+    try { const j = await res.json(); reason = ((j.error || {}).status || "") + " " + String((j.error || {}).message || "").slice(0, 160); } catch (x) {}
+    const e = new Error("gemini " + res.status); e.status = res.status; e.reason = reason.trim(); throw e;
+  }
   const data = await res.json();
   const parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
   const text = parts.map((p) => p.text || "").join("").replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
@@ -111,7 +115,10 @@ async function handler(req, res) {
     return send(res, 200, await askGemini(story, specialty, key));
   } catch (e) {
     if (e.status === 429) return send(res, 429, { error: "The free AI limit has been reached for now. Use Sort into ISBAR instead." });
-    return send(res, 502, { error: "The AI didn't answer. Use Sort into ISBAR instead." });
+    // Log only the kind of failure, never the story or the AI's answer.
+    const code = e.status ? "upstream " + e.status : (e.name === "TimeoutError" || e.name === "AbortError" ? "timeout" : e.name === "SyntaxError" ? "bad-json" : e.name || "error");
+    console.error("tidy failed:", code, e.reason || "");
+    return send(res, 502, { error: "The AI didn't answer (" + code + "). Use Sort into ISBAR instead.", code: code, reason: e.reason || "" });
   }
 }
 
