@@ -37,8 +37,8 @@ personal username). Don't re-add a Pages deploy.
 5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
    names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
 6. **Keep the unofficial disclaimer ("Not endorsed by SWSLHD or NSW Health"); no login, analytics, cookies or trackers.**
-   The Liverpool Hospital shield crest is used in the header and app icons. Checklist ticks stay in memory only. The only things stored (localStorage, never sent anywhere)
-   are `lvh-pinned` (specialties pinned to home) and `lvh-recent` (last 4 opened).
+   The Liverpool Hospital shield crest is used in the header and app icons. Checklist ticks stay in memory only. The only thing stored (localStorage, never sent anywhere)
+   is `lvh-pinned` (specialties pinned to home). "Recently viewed" (`lvh-recent`) was removed; app.js deletes any old copy.
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
 8. 04 numbers are hospital-issued phones: keep them and keep them tappable.

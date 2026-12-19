@@ -391,7 +391,7 @@ details.card ul.bullets { margin-top: 0; }
   border-radius: 999px; padding: 1px 7px;
 }
 
-/* Recently viewed (stored on this phone only) */
+/* Pinned specialties (stored on this phone only) */
 .recent-head { display: flex; align-items: center; justify-content: space-between; margin: 0 16px; }
 .recent-head .section-title { margin: 16px 0 4px; }
 .recent-head .reset { margin-top: 12px; }

@@ -510,8 +510,10 @@
     if (nowUpdater && document.visibilityState === "visible") nowUpdater();
   });
 
-  /* ---------- pinned and recently viewed (this phone only) ---------- */
-  var RECENT_KEY = "lvh-recent", PIN_KEY = "lvh-pinned", RECENT_MAX = 4;
+  /* ---------- pinned specialties (this phone only) ---------- */
+  var PIN_KEY = "lvh-pinned";
+  // "Recently viewed" was removed: clear any list older versions saved on this phone.
+  try { localStorage.removeItem("lvh-recent"); } catch (e) { /* storage off */ }
   function readList(key) {
     try { var v = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
@@ -519,11 +521,6 @@
   function writeList(key, list) {
     try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); }
     catch (e) { /* private mode or storage off: just don't remember */ }
-  }
-  function readRecent() { return readList(RECENT_KEY); }
-  function writeRecent(list) { writeList(RECENT_KEY, list); }
-  function rememberViewed(id) {
-    writeRecent([id].concat(readRecent().filter(function (x) { return x !== id; })).slice(0, RECENT_MAX));
   }
   function isPinned(id) { return readList(PIN_KEY).indexOf(id) !== -1; }
   function togglePin(id) {
@@ -536,10 +533,6 @@
     return ids.map(function (id) {
       return guide.specialties.find(function (s) { return s.id === id; });
     }).filter(Boolean);
-  }
-  function recentSpecialties() {
-    var pinned = readList(PIN_KEY);
-    return specialtiesFor(readRecent().filter(function (id) { return pinned.indexOf(id) === -1; }));
   }
 
   /* ---------- freshness and "what changed" ---------- */
@@ -650,18 +643,6 @@
           h("ul", { class: "grid recent-list pinned-list" },
             pinned.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), icon("star", 14), s.name)); }))));
       }
-      var recent = recentSpecialties();
-      if (recent.length) {
-        add(body, h("section", { class: "recent", "aria-labelledby": "recent-h" },
-          h("div", { class: "recent-head" },
-            h("h2", { class: "section-title", id: "recent-h" }, "Recently viewed"),
-            h("button", { type: "button", class: "reset", "aria-label": "Clear recently viewed", onclick: function () {
-              writeRecent([]); draw();
-              var q = document.getElementById("q"); if (q) q.focus();
-            } }, "Clear")),
-          h("ul", { class: "grid recent-list" },
-            recent.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), s.name)); }))));
-      }
       var list = guide.specialties.filter(function (s) { return tabFor(s.group) === state.tab; });
       var grid = h("ul", { class: "grid", id: "panel", role: "tabpanel", "aria-labelledby": "tab-" + state.tab },
         list.map(function (s) { return h("li", null, h("a", specialtyLink(s.id), s.name)); }));
@@ -701,7 +682,6 @@
   function specialtyScreen(id) {
     var s = guide.specialties.find(function (x) { return x.id === id; });
     if (!s) return notFound();
-    rememberViewed(s.id);
     var c = s.contacts;
     var ticks = 0;
 
@@ -908,7 +888,7 @@
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin, and the last few you opened, are remembered on this phone only to list them on the home page; nothing leaves your phone.")),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page; nothing leaves your phone.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),
