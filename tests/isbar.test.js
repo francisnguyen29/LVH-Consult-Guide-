@@ -1,0 +1,69 @@
+// Node test for the on-phone call builder (site/isbar.js). Made-up story only.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const ctx = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../site/isbar.js"), "utf8"), ctx);
+const ISBAR = ctx.window.ISBAR;
+const copy = (x) => JSON.parse(JSON.stringify(x));
+
+const story = [
+  "Hi, I'm Alex, the PGY2 covering 4B.",
+  "I'm calling about a 72 yo man in bed 12 with new chest pain since 0300.",
+  "He has a background of IHD with PCI in 2019 and T2DM.",
+  "He is on apixaban for AF.",
+  "On exam HR 112, BP 96/60, sats 94% on RA.",
+  "ECG shows new ST depression in V4-6 and trop is 85.",
+  "I'm concerned this is NSTEMI.",
+  "Could you please review him in the next hour?",
+].join(" ");
+
+test("sorts a story into ISBAR boxes", () => {
+  const r = copy(ISBAR.sort(story));
+  assert.match(r.i, /PGY2/);
+  assert.match(r.s, /chest pain/);
+  assert.match(r.b, /IHD/);
+  assert.match(r.b, /apixaban/);
+  assert.match(r.a, /HR 112/);
+  assert.match(r.a, /ST depression/);
+  assert.match(r.a, /NSTEMI/);
+  assert.match(r.r, /review him/);
+});
+
+test("keeps every sentence, word for word", () => {
+  const r = copy(ISBAR.sort(story));
+  const all = ["i", "s", "b", "a", "r"].map((k) => r[k]).filter(Boolean).join(" ");
+  for (const sen of ISBAR.sentences(story)) assert.ok(all.includes(sen), sen);
+});
+
+test("a sentence with no keywords follows the one before", () => {
+  const r = copy(ISBAR.sort("On exam HR 120. He looks unwell to me and grey."));
+  assert.match(r.a, /looks unwell/);
+});
+
+test("empty story gives empty boxes", () => {
+  assert.deepStrictEqual(copy(ISBAR.sort("")), { i: "", s: "", b: "", a: "", r: "" });
+});
+
+test("does not split decimals or times", () => {
+  assert.deepStrictEqual(copy(ISBAR.sentences("K 3.2 and Hb 90. Lactate 4.1.")), ["K 3.2 and Hb 90.", "Lactate 4.1."]);
+});
+
+test("missing lists guide items not yet mentioned, verbatim", () => {
+  const items = ["12-lead ECG and comparison", "Serial troponin when indicated", "FBC, EUC, CMP (Mg)", "CXR"];
+  const m = copy(ISBAR.missing(items, "ECG done. FBC normal."));
+  assert.deepStrictEqual(m, ["Serial troponin when indicated", "CXR"]);
+});
+
+test("missing matches whole words only", () => {
+  assert.deepStrictEqual(copy(ISBAR.missing(["CXR"], "CXRAY pending")), ["CXR"]);
+  assert.deepStrictEqual(copy(ISBAR.missing(["HbA1c and lipids if ACS"], "hba1c 7.1")), []);
+});
+
+test("short and long forms count as mentioned", () => {
+  const items = ["Serial troponin when indicated", "Cardiology Letters, Previous Echocardiograms", "Blood culture"];
+  assert.deepStrictEqual(copy(ISBAR.missing(items, "trop 85, echo last year, cultures sent")), []);
+});

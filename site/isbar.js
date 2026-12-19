@@ -1,0 +1,124 @@
+/* Call builder: sorts a free-text patient story into ISBAR boxes, on the phone.
+ * No AI and no network: plain keyword rules, so it is free, offline and private.
+ * - sort(story) -> { i, s, b, a, r }: each sentence goes to the box whose
+ *   keywords it matches best; a sentence with no keywords follows the one before it
+ *   (the first such goes to Situation).
+ * - missing(items, text) -> the guide items (verbatim) none of whose key words
+ *   appear in the text. A keyword check only: it can miss synonyms.
+ * Tested by tests/isbar.test.js.
+ */
+(function (root) {
+  "use strict";
+  var KEYS = ["i", "s", "b", "a", "r"];
+
+  // [pattern, weight]. Case-insensitive; \b word edges.
+  var RULES = {
+    i: [
+      [/^(hi|hello|hey|good (morning|afternoon|evening))\b/, 3],
+      [/\b(my name is|this is|i'?m|i am)\b.{0,40}\b(pgy ?\d|intern|resident|rmo|jmo|reg|registrar|doctor|dr|covering|from|on (call|nights?|the))\b/, 3],
+      [/\bpgy ?\d\b|\b(intern|rmo|jmo)\b/, 2],
+      [/\bcalling from\b/, 2],
+    ],
+    s: [
+      [/\b(calling (about|regarding|re|for)|i'?m calling|the reason)\b/, 3],
+      [/\b\d{1,3} ?(yo|y\/o|y\.o\.|years? old|year-old|yr old|m|f)\b/, 2],
+      [/\b(now|today|tonight|currently|this (morning|afternoon|evening)|overnight|acute(ly)?|new|sudden(ly)?|presenting with|has developed|developed)\b/, 1],
+    ],
+    b: [
+      [/\b(background|pmhx|pmh|phx|hx of|history of|known|k\/c|kc|ihd|ckd|copd|t2dm|t1dm|dm2|htn|af|chf|ccf|cabg|pci|stent|cva|tia|osa)\b/, 2],
+      [/\b(presented|admitted|admission|day \d+|days? ago|weeks? ago|months? ago|since|previous(ly)?|prior|recent(ly)?|post[- ]?op|surgery|operation|diagnosed|lives|independent|nursing home|rach|baseline|smoker|ex-?smoker|etoh|alcohol)\b/, 1],
+      [/\b(meds|medications?|takes|taking|regular|on (apixaban|rivaroxaban|dabigatran|warfarin|enoxaparin|heparin|aspirin|clopidogrel|ticagrelor|insulin|metformin|prednisone|methotrexate))\b/, 2],
+      [/\b(allerg\w*|nkda)\b/, 2],
+      [/\b(given|gave|received|started on|commenced|treated with)\b/, 1],
+    ],
+    a: [
+      [/\b(o\/e|on exam(ination)?|examination|exam|obs|observations|vitals)\b/, 2],
+      [/\b(hr|bp|rr|spo2|sats?|temp|gcs|bsl|ews|mews|afebrile|febrile|tachy\w*|brady\w*|hypotensive|hypertensive|hypoxic|hypoxaemic|between the flags)\b/, 2],
+      [/\b(ecg|trop(onin)?s?|hb|haemoglobin|wcc|crp|lactate|k|na|egfr|creat(inine)?|urea|inr|aptt|plt|platelets|bloods?|fbc|euc|lfts?|cmp|lipase|vbg|abg|ph|pco2|bhcg|cultures?)\b/, 2],
+      [/\b(ct|cta|ctpa|cxr|x-?ray|xr|ultrasound|mri|echo|tte|scan|imaging|showed|shows|reported)\b/, 1],
+      [/\b(tender|guarding|soft|creps|crackles|wheeze|oedema|pale|clammy|diaphoretic|confused|drowsy|alert|neuro|focal|weakness)\b/, 1],
+      [/\b(i think|impression|concern(ed|ing)?|likely|suspect(ed)?|query|differential|ddx|worried|unstable|stable|deteriorat\w*)\b/, 2],
+      [/\b\d{2,3}\/\d{2,3}\b|\b\d+(\.\d+)? ?(mmol|g\/l|mg\/l|umol|%|bpm)\b/, 2],
+    ],
+    r: [
+      [/\b(could you|would you|can you|could i|can i|please|wondering if|would like|i'?d like|requesting|request|we need|i need you|happy (for|to)|accept|take ?over|transfer|come and see|come see)\b/, 3],
+      [/\b(advice|review|recommend\w*|asking|want(ing)? (you|to|advice|a))\b/, 2],
+      [/\?\s*$/, 2],
+      [/\b(urgent(ly)?|asap|within the hour|today)\b/, 1],
+    ],
+  };
+
+  function sentences(text) {
+    return String(text || "")
+      .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
+      .map(function (x) { return x.trim(); })
+      .filter(Boolean);
+  }
+
+  function score(sentence) {
+    var low = sentence.toLowerCase(), out = {};
+    KEYS.forEach(function (k) {
+      out[k] = RULES[k].reduce(function (n, rule) { return n + (rule[0].test(low) ? rule[1] : 0); }, 0);
+    });
+    return out;
+  }
+
+  function classify(sentence, prev) {
+    var sc = score(sentence), best = null, top = 0;
+    KEYS.forEach(function (k) { if (sc[k] > top) { top = sc[k]; best = k; } });
+    if (!best) return prev || "s";
+    // On a tie, stay with the box the previous sentence went to.
+    if (prev && sc[prev] === top) return prev;
+    return best;
+  }
+
+  function sort(story) {
+    var out = { i: [], s: [], b: [], a: [], r: [] }, prev = null;
+    sentences(story).forEach(function (sen) {
+      var k = classify(sen, prev);
+      out[k].push(sen);
+      prev = k;
+    });
+    var res = {};
+    KEYS.forEach(function (k) { res[k] = out[k].join(" "); });
+    return res;
+  }
+
+  var STOP = ("with without from that this have been when where which what will would there their "
+    + "they them then than also only into onto over under upon about after before including include "
+    + "relevant available possible needing need needed indicated current recent previous prior "
+    + "level levels any and the for are not if or of on in to as by eg e.g").split(" ");
+
+  // The words of a guide item worth looking for: abbreviations (2+ capitals or
+  // letters with digits, e.g. ECG, HbA1c) and other words of 4+ letters.
+  function keyWords(item) {
+    return String(item).split(/[^A-Za-z0-9]+/).filter(function (w) {
+      if (!w) return false;
+      if (STOP.indexOf(w.toLowerCase()) !== -1) return false;
+      if (/[A-Z].*[A-Z]/.test(w) || (/[A-Za-z]/.test(w) && /\d/.test(w))) return w.length >= 2;
+      return w.length >= 4;
+    });
+  }
+
+  // A key word counts as mentioned if the text has the same word, a short form of it
+  // ("trop" for troponin, "echo" for Echocardiograms), or a longer form of a long word
+  // ("cultures" for culture). Abbreviations like CXR only match exactly.
+  function mentions(text, word) {
+    var key = word.toLowerCase();
+    return String(text).toLowerCase().split(/[^a-z0-9]+/).some(function (w) {
+      if (!w) return false;
+      if (w === key) return true;
+      if (w.length >= 4 && /^[a-z]+$/.test(w) && key.indexOf(w) === 0) return true;
+      return key.length >= 5 && /^[a-z]+$/.test(key) && w.indexOf(key) === 0;
+    });
+  }
+
+  function missing(items, text) {
+    return (items || []).filter(function (item) {
+      var words = keyWords(item);
+      return words.length && !words.some(function (w) { return mentions(text || "", w); });
+    });
+  }
+
+  root.ISBAR = { sort: sort, missing: missing, sentences: sentences, keyWords: keyWords };
+})(typeof window !== "undefined" ? window : globalThis);

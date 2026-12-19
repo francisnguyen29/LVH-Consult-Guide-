@@ -37,8 +37,10 @@ personal username). Don't re-add a Pages deploy.
 5. **Tests use only the synthetic fixture** (`converter/tests/conftest.py`), with made-up
    names and fake `0400…` numbers. Never put the real guide or real mobiles in tests.
 6. **Keep the unofficial disclaimer ("Not endorsed by SWSLHD or NSW Health"); no login, analytics, cookies or trackers.**
-   The Liverpool Hospital shield crest is used in the header and app icons. Checklist ticks stay in memory only. The only thing stored (localStorage, never sent anywhere)
-   is `lvh-pinned` (specialties pinned to home). "Recently viewed" (`lvh-recent`) was removed; app.js deletes any old copy.
+   The Liverpool Hospital shield crest is used in the header and app icons. Checklist ticks stay in memory only. The only things stored (localStorage, never sent anywhere)
+   are `lvh-pinned` (specialties pinned to home) and `lvh-calls` ("Prepare your call" stories, per
+   specialty, deleted 12 hours after the last edit or on "Clear all"). "Recently viewed" (`lvh-recent`) was
+   removed; app.js deletes any old copy. The call builder never sends anything: no AI service, no network.
 7. Names in the guide are shown as written (it's an LVH guide). Redaction exists
    (`converter/redact.py`, optional `REDACTIONS_YML` secret) but is off.
 8. 04 numbers are hospital-issued phones: keep them and keep them tappable.
@@ -54,6 +56,7 @@ personal username). Don't re-add a Pages deploy.
 | `scripts/download.py` | Drive download with the service account (`GDRIVE_SA_JSON` secret). |
 | `scripts/build.sh` | Copies `site/` + `data/guide.json` into `_site/`, stamps the service-worker cache version, runs `prerender.js`. |
 | `scripts/prerender.js` | For Google: one static page per specialty at `/<id>` (unique title, description, canonical), a link list on the home page, `sitemap.xml` and `robots.txt`. Runs in every build, so the weekly sync and every Vercel deploy regenerate them. Plain Node, no dependencies. |
+| `site/isbar.js` | "Prepare your call" builder logic: keyword rules that sort a typed story into ISBAR boxes, and the guide items not yet mentioned. On-phone only. Tested by `tests/isbar.test.js`. |
 | `site/` | The app: vanilla JS, no framework, no build step. `index.html`, `app.js` (all screens, hash routes `#/`, `#/g/<tab>`, `#/s/<id>`, `#/refer`, `#/about`), `styles.css`, `sw.js`, `config.js`, `manifest.webmanifest`, self-hosted Inter font, icons. |
 | `vercel.json` | Vercel build settings and cache headers (`sw.js` and `data/` are `no-cache`). |
 | `.github/workflows/` | `sync.yml` (weekly sync, opens/updates a `sync-failed` issue on failure), `ci.yml` (tests on every push). |
@@ -80,6 +83,7 @@ Change it in **both** files and add a case to `tel_cases.json`.
 pip install -r converter/requirements.txt
 python -m pytest -q converter/tests          # 41 tests
 node tests/tel.test.js                        # tel.js ↔ phones.py parity
+node --test tests/isbar.test.js               # call builder (ISBAR sorting)
 bash scripts/build.sh data/guide.json && python -m http.server -d _site 8000
 python converter/guards.py data/guide.json --site _site   # run the publish checks locally
 ```

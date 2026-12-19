@@ -189,6 +189,7 @@ ${body}
 </div>
 <script src="/config.js"></script>
 <script src="/tel.js"></script>
+<script src="/isbar.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

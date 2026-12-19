@@ -12,6 +12,7 @@ var SHELL = [
   "/app.js",
   "/config.js",
   "/tel.js",
+  "/isbar.js",
   "/manifest.webmanifest",
   "/fonts/inter-latin-wght.woff2",
   "/icons/crest.png",

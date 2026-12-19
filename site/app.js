@@ -529,6 +529,37 @@
     writeList(PIN_KEY, list);
     return list.indexOf(id) !== -1;
   }
+  /* ---------- call builder notes (this phone only, deleted after 12 hours) ---------- */
+  var CALLS_KEY = "lvh-calls", CALL_TTL_MS = 12 * 36e5;
+  var CALL_FIELDS = ["story", "i", "s", "b", "a", "r"];
+  function readCalls() {
+    var all;
+    try { all = JSON.parse(localStorage.getItem(CALLS_KEY) || "{}"); } catch (e) { all = {}; }
+    if (!all || typeof all !== "object" || Array.isArray(all)) all = {};
+    var now = Date.now(), changed = false;
+    Object.keys(all).forEach(function (id) {
+      var n = all[id];
+      if (!n || typeof n.t !== "number" || now - n.t > CALL_TTL_MS || n.t > now + 6e4) { delete all[id]; changed = true; }
+    });
+    if (changed) writeCalls(all);
+    return all;
+  }
+  function writeCalls(all) {
+    try {
+      if (Object.keys(all).length) localStorage.setItem(CALLS_KEY, JSON.stringify(all));
+      else localStorage.removeItem(CALLS_KEY);
+    } catch (e) { /* private mode or storage off: notes last until the page closes */ }
+  }
+  function saveCall(id, note) {
+    var all = readCalls();
+    var empty = CALL_FIELDS.every(function (k) { return !(note[k] || "").trim(); });
+    if (empty) delete all[id];
+    else { note.t = Date.now(); all[id] = note; }
+    writeCalls(all);
+  }
+  readCalls();   // drop expired notes on every open
+  setInterval(readCalls, 10 * 6e4);
+
   function specialtiesFor(ids) {
     return ids.map(function (id) {
       return guide.specialties.find(function (s) { return s.id === id; });
@@ -828,12 +859,148 @@
       });
     }
 
+    parts.push(callBuilder(s));
+
     render([
       header({ back: "/#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
       h("main", { class: "wrap", id: "main" }, parts, footer(s.name)),
     ], true);
     nowUpdater = markNow;   // after render(), which clears it
     document.title = s.name + " consult: who to call · LVH Consult Guide";
+  }
+
+  /* "Prepare your call": type or dictate the story, sort it into ISBAR on the phone
+   * (site/isbar.js, keyword rules, no AI or network), edit, then read or copy the script. */
+  var callResize = null;
+  function callBuilder(s) {
+    var saved = readCalls()[s.id] || {};
+    var BOXES = [
+      ["i", "Identify", "You (name, role, team) and where the patient is (ward, bed)."],
+      ["s", "Situation", "Why you are calling, in one sentence."],
+      ["b", "Background", "Relevant history, medicines, what has been done so far."],
+      ["a", "Assessment", "Obs, examination, results, and what you think is going on."],
+      ["r", "Recommendation", "What you are asking them to do, and how soon."],
+    ];
+    var fields = {}, areas = [];
+    // Boxes grow to fit their text (set through the DOM, which the CSP allows).
+    function fit(ta) {
+      if (!ta.isConnected) return;
+      ta.style.height = "auto";
+      ta.style.height = (ta.scrollHeight + 2) + "px";
+    }
+    function fitAll() { areas.forEach(fit); }
+    var hintItems = byKind(s, "history").concat(byKind(s, "exam"), byKind(s, "results"))
+      .reduce(function (all, sec) { return all.concat(sec.items); }, []);
+
+    function area(key, label, hint, rows, placeholder) {
+      var idc = "call-" + key;
+      var ta = h("textarea", { id: idc, rows: String(rows), class: "call-input", placeholder: placeholder || null,
+        "aria-describedby": hint ? idc + "-hint" : null, autocapitalize: "sentences", spellcheck: "true",
+        oninput: changed });
+      ta.value = saved[key] || "";
+      fields[key] = ta;
+      areas.push(ta);
+      return h("div", { class: "call-field" },
+        h("label", { for: idc, class: "call-label" }, label),
+        hint ? h("p", { class: "small", id: idc + "-hint" }, hint) : null,
+        ta);
+    }
+
+    var script = h("div", { class: "call-script", "aria-live": "polite" });
+    var gaps = h("div", { class: "call-gaps" });
+    var copyLabel = h("span", null, "Copy script");
+    var savedNote = h("p", { class: "small call-saved" });
+    var timer = null;
+
+    function values() {
+      var v = {};
+      CALL_FIELDS.forEach(function (k) { v[k] = fields[k].value; });
+      return v;
+    }
+    function scriptText() {
+      return BOXES.map(function (b) {
+        var t = fields[b[0]].value.trim();
+        return t ? b[1] + ": " + t : null;
+      }).filter(Boolean).join("\n\n");
+    }
+    function refresh() {
+      var text = scriptText();
+      script.textContent = "";
+      if (text) {
+        BOXES.forEach(function (b) {
+          var t = fields[b[0]].value.trim();
+          if (t) add(script, h("p", null, h("strong", null, b[1] + ": "), t));
+        });
+      } else {
+        add(script, h("p", { class: "small" }, "Your script appears here as you fill the boxes."));
+      }
+      copyBtn.hidden = !text;
+      var all = CALL_FIELDS.map(function (k) { return fields[k].value; }).join(" \n ");
+      var miss = all.trim() ? ISBAR.missing(hintItems, all) : [];
+      gaps.textContent = "";
+      if (miss.length) {
+        add(gaps, h("details", { class: "call-missing" },
+          h("summary", null, s.name + " also asks for (" + miss.length + " not mentioned yet)"),
+          h("p", { class: "small" }, "Checked by keyword, so it can miss other wording."),
+          bullets(miss)));
+      }
+      var any = CALL_FIELDS.some(function (k) { return fields[k].value.trim(); });
+      clearBtn.hidden = !any;
+      savedNote.textContent = any ? "Saved on this phone. Deleted automatically 12 hours after your last edit." : "";
+    }
+    function changed(e) {
+      if (e && e.target) fit(e.target); else fitAll();
+      clearTimeout(timer);
+      timer = setTimeout(function () { saveCall(s.id, values()); }, 400);
+      refresh();
+    }
+
+    var sortBtn = h("button", { type: "button", class: "call-btn primary", onclick: function () {
+      var story = fields.story.value.trim();
+      if (!story) { fields.story.focus(); return; }
+      var hasText = BOXES.some(function (b) { return fields[b[0]].value.trim(); });
+      if (hasText && !window.confirm("Replace what is in the ISBAR boxes with the sorted story?")) return;
+      var sorted = ISBAR.sort(story);
+      BOXES.forEach(function (b) { fields[b[0]].value = sorted[b[0]]; });
+      changed();
+      fields.i.focus();
+    } }, "Sort into ISBAR");
+    var copyBtn = h("button", { type: "button", class: "call-btn", onclick: function () {
+      var text = scriptText();
+      if (!text || !navigator.clipboard) return;
+      navigator.clipboard.writeText(text).then(function () {
+        copyLabel.textContent = "Copied";
+        setTimeout(function () { copyLabel.textContent = "Copy script"; }, 2000);
+      }).catch(function () {});
+    } }, copyLabel);
+    var clearBtn = h("button", { type: "button", class: "call-btn danger", onclick: function () {
+      if (!window.confirm("Delete this story and script from this phone?")) return;
+      CALL_FIELDS.forEach(function (k) { fields[k].value = ""; });
+      clearTimeout(timer);
+      saveCall(s.id, values());
+      refresh();
+    } }, "Clear all");
+
+    var card = h("details", { class: "card call", open: CALL_FIELDS.some(function (k) { return (saved[k] || "").trim(); }) || null },
+      h("summary", null, h("h2", { id: "call-h" }, "Prepare your call (ISBAR)"), icon("chevron", 18)),
+      h("div", null,
+        h("p", { class: "note mt4" }, "Type or dictate (tap the mic on your keyboard) the story in any order, then sort it into ISBAR and tidy it up. "
+          + "It stays on this phone: nothing is sent anywhere, and it is deleted 12 hours after your last edit. Leave out names, MRN and date of birth."),
+        area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
+        h("div", { class: "call-actions" }, sortBtn),
+        BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
+        gaps,
+        h("p", { class: "subhead" }, "Your script"),
+        script,
+        h("div", { class: "call-actions" }, copyBtn, clearBtn),
+        savedNote));
+    card.addEventListener("toggle", function () { if (card.open) fitAll(); });
+    if (callResize) window.removeEventListener("resize", callResize);
+    callResize = fitAll;
+    window.addEventListener("resize", callResize);
+    refresh();
+    requestAnimationFrame(fitAll);
+    return card;
   }
 
   function referScreen() {
@@ -888,7 +1055,7 @@
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page; nothing leaves your phone.")),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. Nothing leaves your phone.")),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),

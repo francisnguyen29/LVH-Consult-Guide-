@@ -21,6 +21,8 @@ jobs:
           node-version: "22"
       - name: Phone-link rule matches in the browser
         run: node --test tests/tel.test.js
+      - name: Call builder sorts stories into ISBAR
+        run: node --test tests/isbar.test.js
       - name: No .docx committed
         run: |
           if git ls-files | grep -iE '\.docx$'; then echo "A .docx is committed. Remove it."; exit 1; fi

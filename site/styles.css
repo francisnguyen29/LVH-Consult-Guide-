@@ -431,6 +431,35 @@ details.card ul.bullets { margin-top: 0; }
 @media (min-width: 600px) { .fresh, .stale, .pin-row { margin-left: 0; margin-right: 0; } }
 @media print { .pin-row { display: none; } }
 
+/* Prepare your call (ISBAR builder) */
+details.card.call summary h2 { font-size: 15px; }
+.call-field { margin-top: 12px; }
+.call-label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.call-field .small { margin-bottom: 6px; }
+.call-input {
+  display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.45;
+  color: var(--ink); background: var(--ground); border: 1px solid var(--line-strong); border-radius: 10px;
+  padding: 10px 12px; resize: vertical; min-height: 44px;
+}
+.call-input:focus { outline: 2px solid var(--link); outline-offset: 1px; border-color: transparent; }
+.call-input::placeholder { color: var(--muted); }
+.call-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.call-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+  border: 1px solid var(--line-strong); background: var(--card); color: var(--link); cursor: pointer;
+}
+.call-btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+.call-btn.danger { color: var(--red); }
+.call-btn[hidden] { display: none; }
+.call-script { background: var(--shade); border-radius: 8px; padding: 10px 12px; margin-top: 6px; font-size: 15px; line-height: 1.5; }
+.call-script p + p { margin-top: 8px; }
+.call-script .small { margin: 0; }
+.call-missing { margin-top: 12px; font-size: 14px; }
+.call-missing summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.call-missing .bullets { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.call-saved { margin-top: 8px; }
+@media print { .call-actions { display: none; } }
+
 /* Spacing helpers (no inline styles: the Content-Security-Policy blocks them) */
 .mt4 { margin-top: 4px; }
 .mt8 { margin-top: 8px; }
