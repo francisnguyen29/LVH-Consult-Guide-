@@ -299,3 +299,20 @@ test("iPhone dictation of an ortho consult reads as a script", () => {
   assert.strictEqual(r.a, "Obvious deformity and tenderness of the humerus. Extreme pain and swelling. X-ray shows a comminuted midshaft humeral fracture. On examination compartments are soft, neurovascularly intact distally. No open wounds.");
   assert.strictEqual(r.r, "Review for advice if needs reduction now versus place in slab and consider operation.");
 });
+
+test("polish: dictated shorthand becomes full sentences, medical words unchanged", () => {
+  const go = (t) => copy(ISBAR.sort(ISBAR.spell(ISBAR.clean(t)).text, { polish: true }));
+  let r = go("35 year-old man hit by car left arm pain Obvious deformity intending of the humourous Extreme pain And swelling x-ray shows a common nude midshaft funeral fracture On examination compartments are soft neurovascular intact disability I open wounds No background history Smokes a pack a day for 15 years Review for Advice if needs reduction now versus place in slab and consider operation");
+  assert.strictEqual(r.s, "A 35-year-old man who was hit by a car, presenting with left arm pain.");
+  assert.strictEqual(r.b, "He has no background history. He has smoked a pack a day for 15 years.");
+  assert.strictEqual(r.a, "There is obvious deformity and tenderness of the humerus. He has extreme pain and swelling. X-ray shows a comminuted midshaft humeral fracture. On examination, compartments are soft, neurovascularly intact distally. There are no open wounds.");
+  assert.strictEqual(r.r, "Could you please review him and advise whether he needs reduction now, or placement in a slab, and whether to consider an operation?");
+  r = go("63 year-old lady with a fall at home She has a left hip replacement in situ Neurovascularly intact Review for reduction");
+  assert.strictEqual(r.s, "A 63-year-old lady with a fall at home.");
+  assert.match(r.a, /She is neurovascularly intact\./);
+  assert.strictEqual(r.r, "Could you please review her for reduction?");
+  // Already-good sentences are left alone.
+  r = go("Hi it's Sam the ED registrar. He has a background of IHD. Could you please come and review him urgently?");
+  assert.strictEqual(r.b, "He has a background of IHD.");
+  assert.strictEqual(r.r, "Could you please come and review him urgently?");
+});

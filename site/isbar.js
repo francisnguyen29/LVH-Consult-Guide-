@@ -153,6 +153,8 @@
   RULES.a.push([new RegExp("\\b" + LAB_NUM), 2]);
   // "No background history", "nil past history": Background.
   RULES.b.push([/\b(?:no|nil|nkda|not much)(?: significant| relevant| other)? (?:background|past|medical|pmhx|pmh|history|medical history|comorbidities)\b/, 3]);
+  RULES.a.push([/\b(?:haemodynamically|hemodynamically|clinically|systemically) (?:stable|unstable|well|unwell)\b/, 3]);
+  RULES.b.push([/\b(?:replacement|replacements|prosthesis|arthroplasty|stent|stents|graft|pacemaker|ppm|icd|shunt|nail|plate|implant|mesh) in situ\b/, 2]);
   // "She is on hydrochlorothiazide": a medicine she takes.
   RULES.b.push([/\b(?:she|he|they|patient|pt)(?: is|'s| are|'re| was) (?:on|taking|started on)\b(?! (?:exam|examination|the ward|ward|bed|room|\d|arrival|review|call|oxygen|o2|\d+ ?l|nor(?:ad\w*)?|adrenaline|inotropes?|pressors?|vasopressors?|metaraminol|dobutamine|milrinone|vasopressin|niv|bipap|cpap|high flow|hfnc|an? \w+ infusion|\w+ infusion))/, 3]);
   // "CT shows ...", "ultrasound showed ...": a result.
@@ -280,7 +282,7 @@
     + "background history known today overnight yesterday there this also currently patient afebrile lives mobilises "
     + "independent smokes denies allergic given started imaging impression likely worried concerned neurovascularly neuro "
     + "she's he's it's they're after since now then ultrasound scan troponin trop lactate sodium potassium creatinine "
-    + "haemoglobin hemoglobin bloods urine temp temperature sats ecg ct cxr mri echo wcc crp inr lipase").split(" ");
+    + "haemodynamically hemodynamically haemoglobin hemoglobin bloods urine temp temperature sats ecg ct cxr mri echo wcc crp inr lipase").split(" ");
   var STARTER_SET = Object.create(null);
   STARTERS.forEach(function (w) { STARTER_SET[w] = true; });
   var IOS_CAP = new RegExp("(?<=[A-Za-z0-9%)])(?<!\\b(?:[Aa]|[Aa]n|[Tt]he|[Oo]f|[Hh]is|[Hh]er|[Rr]epeat|[Aa]nd|[Oo]r|[Tt]o|Dr|Mr|Mrs|Ms))\\s+(?=(?:" + STARTERS.map(function (w) {
@@ -421,7 +423,82 @@
   }
   function lastStart(out) { var m = out.match(/(?:^|[.!?]\s+)([^.!?]*)$/); return m ? m[1] : out; }
 
-  function sort(story) {
+  // ---- Polish: turn dictated shorthand into full sentences, by fixed rules (no AI, nothing sent).
+  // Only the user's own words in the boxes; the story they typed stays as it was. Medical words are
+  // never changed: we add the small words a sentence needs ("He has", "There is", "who was", "Could you
+  // please review him and advise whether ...") and tidy a few shorthand forms ("place in slab").
+  function pronouns(story) {
+    var t = " " + String(story || "").toLowerCase() + " ";
+    var he = (t.match(/\b(man|male|boy|gentleman|gent|he|his|him|he's|husband|father|son)\b/g) || []).length;
+    var she = (t.match(/\b(woman|lady|female|girl|she|her|she's|wife|mother|daughter|pregnant|postpartum)\b/g) || []).length;
+    if (he > she) return { sub: "he", obj: "him" };
+    if (she > he) return { sub: "she", obj: "her" };
+    return { sub: "they", obj: "them" };
+  }
+  var HAS_VERB = /\b(is|are|was|were|has|have|had|be|been|being|shows?|showed|showing|reveals?|revealed|looks?|feels?|seems?|remains?|appears?|presents?|presented|denies|reports?|complains?|smokes|smoked|drinks|lives|takes|uses|needs?|wants?|would|could|can|will|should|did|does|do|got|gets|went|came|fell|hit|says?|said|i'm|i've|i'd|it's|he's|she's|we|i|they|you|lives|walks|mobilises|takes|underwent|started|given|received|tried|attempted)\b|\b\w{3,}ed\b/i;
+  var STATE = /^(neurovascularly intact|nv intact|haemodynamically stable|hemodynamically stable|stable|afebrile|febrile|alert|orientated|oriented|confused|drowsy|tachycardic|bradycardic|hypotensive|hypertensive|hypoxic|tachypnoeic|septic|unwell|well|comfortable|independent|clinically \w+|systemically \w+)\b/i;
+  function cap(x) { return /^.[A-Z]/.test(x) ? x : x.charAt(0).toUpperCase() + x.slice(1); }
+  function polishSentence(x, k, P) {
+    var end = (x.match(/[.!?]$/) || ["."])[0];
+    x = x.replace(/[.!?]$/, "").trim();
+    if (!x) return "";
+    var He = cap(P.sub), has = P.sub === "they" ? "have" : "has", is = P.sub === "they" ? "are" : "is";
+    // everywhere
+    x = x.replace(/\b(\d+)[- ](year|yr)s?[- ]old\b/gi, "$1-year-old")
+      .replace(/\b(hit|struck|knocked down) by (car|truck|bus|motorbike|motorcycle|bike|bicycle|vehicle|train|tram|ute|van)\b/gi, "$1 by a $2")
+      .replace(/\b(place|placed|put) in (?:a )?(slab|backslab|cast|splint|collar|brace|sling|boot)\b/gi, function (m, v, w) {
+        return (/^place$/i.test(v) ? "placement" : v) + " in a " + w; })
+      .replace(/\b(now|today|tonight) versus\b/gi, "$1, or")
+      .replace(/^(on exam(?:ination)?|o\/e)\s+(?!,)/i, "$1, ");
+    if (k === "i") return x + end;
+    if (/^\d+-year-old\b/.test(x)) x = "A " + x;
+    if (k === "s") {
+      x = x.replace(/^(an? \d+-year-old (?:\w+ ){0,2}?(?:man|woman|lady|male|female|boy|girl|gentleman|patient|person))\s+(hit|struck|knocked|found|brought|involved|assaulted|bitten|stabbed|kicked|thrown|ejected|crushed|trapped|transferred|referred)\b/i, "$1 who was $2")
+        .replace(/^(an? \d+-year-old (?:\w+ ){0,2}?(?:man|woman|lady|male|female|boy|girl|gentleman|patient|person))\s+(fell|presents|presented|came|collapsed)\b/i, function (m, a, v) {
+          return a + " who " + (v.toLowerCase() === "presents" ? "presented" : v); });
+      // "... hit by a car left arm pain" -> "... hit by a car, presenting with left arm pain"
+      x = x.replace(/(\b(?:car|truck|bus|motorbike|motorcycle|bike|bicycle|vehicle|train|tram|ute|van|fall|home|height|stairs|ladder|roof|horse|assault|work|today|yesterday|overnight|morning|night)\b)\s+(?!(?:and|with|who|which|at|from|in|on|onto|of|while|this|last|yesterday|today)\b)((?:(?:left|right|bilateral|severe|sudden|new|worsening|acute|ongoing|central|lower|upper)\s+)*(?:\w+\s+){0,2}(?:pain|swelling|deformity|injury|injuries|laceration|bleeding|weakness|numbness|headache|bruising|wound|fracture))/i, "$1, presenting with $2");
+      return cap(x) + end;
+    }
+    if (k === "r") {
+      x = x.replace(/^(?:please\s+)?review (?:for )?(?:advice|advise)\s+(if|whether|on|re|regarding|about)\b\s*/i, function (m, w) {
+        return "Could you please review " + P.obj + " and advise " + (/^(if|whether)$/i.test(w) ? "whether " : "on ");
+      }).replace(/^(?:please\s+)?review (?:for|re)\s+/i, "Could you please review " + P.obj + " for ")
+        .replace(/^(?:please\s+)?review$/i, "Could you please review " + P.obj)
+        .replace(/^(?:advice|advise) (?:on|re|regarding|about|for)\s+/i, "Could I please have your advice on ")
+        .replace(/\b(whether|if) (needs|requires|is|has|would|should)\b/gi, function (m, a, v) {
+          return "whether " + P.sub + " " + (P.sub === "they" ? ({ needs: "need", requires: "require", is: "are", has: "have" }[v.toLowerCase()] || v) : v); })
+        .replace(/,?\s+and consider (?:an? )?(operation|surgery|theatre|fixation|orif|admission|transfer)\b/gi, function (m, w) {
+          return ", and whether to consider " + (/^(operation|orif|admission)$/i.test(w) ? (/^(operation|orif|admission)$/i.test(w) && /^[aeio]/i.test(w) ? "an " : "an ") : "") + w; });
+      if (/^(could|would|can|will|should|is|are|do|does)\b/i.test(x)) end = "?";
+      return cap(x) + end;
+    }
+    // Background and Assessment: give a subject to sentences that have none.
+    if (/^(smokes|drinks|smoked|drank)\b(.*)\bfor (?:the (?:last|past) )?(\d+|many|several|a few) (years|months|decades)$/i.test(x)) {
+      x = x.replace(/^(smokes|smoked)\b/i, He + " " + has + " smoked").replace(/^(drinks|drank)\b/i, He + " " + has + " drunk");
+    } else if (/^(smokes|drinks|lives|uses|takes|mobilises|walks|denies|reports|complains|works|vapes|injects)\b/i.test(x)) {
+      x = He + " " + (P.sub === "they" ? x.replace(/^(\w+?)(e?s)\b/i, "$1").toLowerCase() : x.charAt(0).toLowerCase() + x.slice(1));
+    } else if (/^(?:no|nil)(?: significant| relevant| other| known)? (?:background|past|medical|pmhx|pmh|history|comorbidities|medical history|past history|regular medications|medications|allergies)/i.test(x)) {
+      x = He + " " + has + " " + x.replace(/^nil\b/i, "no").replace(/^No\b/, "no");
+    } else if (STATE.test(x) && !HAS_VERB.test(x.replace(STATE, ""))) {
+      x = He + " " + (/\bfor (?:the (?:last|past) )?\d+ (?:hours|days|weeks)\b/i.test(x) ? (P.sub === "they" ? "have" : "has") + " been" : is)
+        + " " + x.charAt(0).toLowerCase() + x.slice(1);
+    } else if (/^(?:no|nil)\b/i.test(x) && !HAS_VERB.test(x)) {
+      var noun = x.replace(/^(?:no|nil)\s+/i, "").split(/\s+(?:and|or|of|in|on|to)\b/)[0];
+      x = "There " + (/s$/i.test(noun.split(/\s+/).pop()) ? "are" : "is") + " no " + x.replace(/^(?:no|nil)\s+/i, "");
+    } else if (k === "a" && !HAS_VERB.test(x) && x.split(/\s+/).length >= 2 && !/^(hr|bp|rr|sats|spo2|temp|gcs|hb|wcc|crp|lactate|na|k|inr|bsl|bgl|ecg|ct|cxr|x-?ray|ultrasound|mri|echo|bloods|impression|ddx|likely|possible|probable|query|\?)/i.test(x) && !/\d/.test(x)) {
+      x = /\b(pain|ache|tenderness to)\b/i.test(x) && !/^(obvious|visible|marked)\b/i.test(x)
+        ? He + " " + has + " " + x.charAt(0).toLowerCase() + x.slice(1)
+        : "There is " + x.charAt(0).toLowerCase() + x.slice(1);
+    }
+    return cap(x) + end;
+  }
+  function polish(box, k, P) {
+    if (!box) return box;
+    return box.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map(function (x) { return polishSentence(x, k, P); }).join(" ");
+  }
+
+  function sort(story, opts) {
     var out = { i: [], s: [], b: [], a: [], r: [] }, prev = null;
     pieces(story).forEach(function (p, idx) {
       var k = classify(p.t, prev);
@@ -430,7 +507,8 @@
       prev = k;
     });
     var res = {};
-    KEYS.forEach(function (k) { res[k] = tidyBox(out[k], k); });
+    var P = pronouns(story);
+    KEYS.forEach(function (k) { res[k] = tidyBox(out[k], k); if (opts && opts.polish) res[k] = polish(res[k], k, P); });
     return res;
   }
 

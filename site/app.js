@@ -1031,7 +1031,7 @@
       if (!story) { fields.story.focus(); return; }
       var hasText = BOXES.some(function (b) { return fields[b[0]].value.trim(); });
       if (hasText && !window.confirm("Replace what is in the ISBAR boxes with the sorted story?")) return;
-      var sorted = ISBAR.sort(fixSpelling(ISBAR.clean(story)));
+      var sorted = ISBAR.sort(fixSpelling(ISBAR.clean(story)), { polish: true });
       BOXES.forEach(function (b) { fields[b[0]].value = sorted[b[0]]; });
       changed();
       fields.i.focus();
