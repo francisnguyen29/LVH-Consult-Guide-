@@ -212,7 +212,7 @@
     + CUES.map(function (c) {
       return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     }).concat(CUE_PATTERNS.slice(1)).join("|") + ")(?![a-z]))"
-    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|aged?))\\s+(?=(?:" + CUE_PATTERNS[0] + "))"
+    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|aged?|last|past|over|for|smokes|smoked|smoking|about|around|approximately|approx|only|than|nearly|almost))\\s+(?=(?:" + CUE_PATTERNS[0] + "))"
     + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|his|her|their|my|repeat|serum|urine))\\s+(?=(?:" + LAB_NUM + "))", "gi");
   var LONG_RUN = 14;   // words without a full stop before we split at cues
 
@@ -255,6 +255,8 @@
 
   function classify(sentence, prev) {
     if (ASK_RE.test(sentence) && !RULES.i[0][0].test(sentence.toLowerCase())) return "r";
+    // "Review for reduction", "Please assess ...", "... for ortho review": an ask.
+    if (/^(?:please\s+)?(?:review|assess|accept|admit)\b(?!\s+(?:of|showed|shows|was|is|by)\b)/i.test(sentence) || /\bfor (?:\w+ ){0,2}review\.?$/i.test(sentence)) return "r";
     var sc = score(sentence), best = null, top = 0;
     KEYS.forEach(function (k) { if (sc[k] > top) { top = sc[k]; best = k; } });
     if (!best) return prev || "s";
@@ -265,16 +267,34 @@
 
   // pieces(text) -> [{ t, cut }]: cut = this piece was split out of a longer run by us (a cue word,
   // an ask), not ended by the user's own full stop or new line. Cut pieces can be re-joined with commas.
+  // iPhone dictation starts a new sentence with a capital but often leaves out the full stop:
+  // "... at home She has ...". A capital on one of these words, straight after a lower-case word,
+  // marks a new part of the story.
+  var STARTERS = ("she he they her his their on in no nil review please could can would we plan bloods obs exam examination "
+    + "background history known today overnight yesterday there this also currently patient afebrile lives mobilises "
+    + "independent smokes denies allergic given started imaging impression likely worried concerned neurovascularly neuro "
+    + "she's he's it's they're after since now then").split(" ");
+  var STARTER_SET = Object.create(null);
+  STARTERS.forEach(function (w) { STARTER_SET[w] = true; });
+  var IOS_CAP = new RegExp("(?<=[a-z0-9%)])\\s+(?=(?:" + STARTERS.map(function (w) {
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join("|") + ")(?![A-Za-z']))", "g");
   function pieces(text) {
     var out = [];
     String(text || "")
       .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-      .forEach(function (x) {
+      .forEach(function (x0) {
         var first = true;
+        x0.trim().split(IOS_CAP).forEach(function (x, xi) {
+        if (xi > 0) first = false;
+        // "... rotated and straightened. And shortened": a short "and ..." after a full stop belongs to the sentence before.
+        var am = out.length && xi === 0 && x.match(/^and\s+(\S+(?:\s+\S+){0,2})$/i);
+        if (am) { out[out.length - 1].t = out[out.length - 1].t.replace(/[.!?]$/, "") + " and " + am[1]; return; }
         splitRunOn(x.trim()).forEach(function (y) {
           splitAsk(y.trim()).forEach(function (z) {
             if (z.trim()) { out.push({ t: z.trim(), cut: !first }); first = false; }
           });
+        });
         });
       });
     return out;
@@ -338,6 +358,8 @@
       var join = out && p.cut && p.idx === prevIdx + 1 && !NEW_SENTENCE.test(x) && !/[!?]$/.test(out)
         && (out.split(/\s+/).length + x.split(/\s+/).length) <= 30;
       if (join) {
+        var fw = x.match(/^([A-Z][a-z']*)\b/);
+        if (fw && STARTER_SET[fw[1].toLowerCase()]) x = x.charAt(0).toLowerCase() + x.slice(1);
         out = out.replace(/[.,]$/, "") + ", " + x.replace(/[.]$/, "");
       } else {
         if (out && !/[.!?]$/.test(out)) out = out.replace(/,$/, "") + (k === "r" && QUESTION.test(lastStart(out)) ? "?" : ".");
@@ -451,6 +473,7 @@
     [/\b(a|the) (full|four|4|fault|foal|fold|for)(?=[.,]|$| (from|at|on|onto|in|out of|off|down|while|today|yesterday|overnight|this|last|and|with|hip|head|knee|wrist|shoulder|back|leg|arm|mechanical|unwitnessed|witnessed|landing)\b)/gi, "$1 fall"],
     [/\b(neck of|shaft of|head of|fractured|fracture of the|fractured neck of) (female|fema|fama|femme|feemer|for me)\b/gi, "$1 femur"],
     [/\b(female|fema|fama|femme|feemer) (fracture|shaft|head)\b/gi, "femur $2"],
+    [/\b(replacement|replacements|prosthesis|arthroplasty|stent|stents|graft|catheter|idc|drain|drains|line|picc|cannula|tube|pacemaker|ppm|icd|nail|plate|screws?|wires?|implant|mesh|shunt) (institute|in city|insitu|in sit you|in situation)\b/gi, "$1 in situ"],
   ];
   function spell(text) {
     text = String(text || "");

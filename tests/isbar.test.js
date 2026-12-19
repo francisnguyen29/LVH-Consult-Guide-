@@ -264,3 +264,13 @@ test("iPhone-style dictation: hyphenated age, fall, femur, smoking land sensibly
   assert.match(r.a, /neck of femur fracture/);
   assert.strictEqual(ISBAR.spell("had a full blood count and a full recovery").fixes.length, 0);
 });
+
+test("iPhone capitals without full stops start new parts; 'in situ'; 'Review for' is an ask", () => {
+  const t = ISBAR.spell(ISBAR.clean("63 year-old lady with a fall at home she is independent with her ADLs She has a left hip replacement institute On examination Her leg is internally rotated and straightened. And shortened She has a history of heart failure and diabetes smokes 10 cigarettes a day for the last 20 years Neurovascularly intact Review for reduction")).text;
+  const r = ISBAR.sort(t);
+  assert.strictEqual(r.s, "63 year-old lady with a fall at home.");
+  assert.match(r.b, /left hip replacement in situ\./);
+  assert.match(r.b, /10 cigarettes a day for the last 20 years\./);
+  assert.strictEqual(r.a, "On examination, her leg is internally rotated and straightened and shortened. Neurovascularly intact.");
+  assert.strictEqual(r.r, "Review for reduction.");
+});
