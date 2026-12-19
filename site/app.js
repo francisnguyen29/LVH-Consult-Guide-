@@ -886,7 +886,7 @@
 
   /* "Prepare your call": type or dictate the story, sort it into ISBAR on the phone
    * (site/isbar.js, keyword rules, no AI or network), edit, then read or copy the script. */
-  var callResize = null;
+  var callResize = null, callHidden = null;
   var URGENCY = ["Now", "Within the hour", "Today", "Non-urgent"];
   function callBuilder(s, ticked) {
     var saved = readCalls()[s.id] || {};
@@ -1031,60 +1031,116 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var live = h("p", { class: "call-live small", "aria-live": "polite" });
     var micLabel = h("span", null, "Dictate");
-    var rec = null, listening = false, quiet = 0;
-    function micState(on, msg) {
-      listening = on;
-      micBtn.classList.toggle("listening", on);
-      micBtn.setAttribute("aria-pressed", on ? "true" : "false");
-      micLabel.textContent = on ? "Stop" : "Dictate";
-      live.textContent = msg || (on ? "Listening… speak the story; say “full stop” or “new line” if you like." : "");
+    // One listening session per tap. Every handler checks it still belongs to the current
+    // session, so a late "end" from an old session can never break a new one. Nothing restarts
+    // by itself (phones refuse to start the mic without a tap).
+    var current = null;
+    var LISTENING = "Listening… tap Stop when you're done.";
+    function setMic(state, msg) {
+      micBtn.classList.toggle("listening", state === "listening");
+      micBtn.setAttribute("aria-pressed", state === "listening" ? "true" : "false");
+      micBtn.disabled = state === "finishing";
+      micLabel.textContent = state === "listening" ? "Stop" : state === "finishing" ? "Finishing…" : "Dictate";
+      fields.story.readOnly = state !== "idle";   // typing mid-dictation would be overwritten
+      live.textContent = msg != null ? msg : state === "listening" ? LISTENING : "";
     }
-    function addSpoken(text) {
-      var t = ISBAR.clean(text.trim());
-      if (!t) return;
-      var cur = fields.story.value.replace(/\s+$/, "");
-      fields.story.value = cur ? cur + (/[.!?,:;\n]$/.test(cur) ? " " : ". ") + t : t.charAt(0).toUpperCase() + t.slice(1);
+    // The final text of a session. Some Android versions repeat earlier words in later results,
+    // so a result that just extends (or repeats) the one before replaces it instead of adding to it.
+    function finalsOf(results) {
+      var out = [];
+      for (var i = 0; i < results.length; i++) {
+        if (!results[i].isFinal) continue;
+        var t = String(results[i][0].transcript || "").trim();
+        if (!t) continue;
+        var prev = out.length ? out[out.length - 1].toLowerCase() : null, low = t.toLowerCase();
+        if (prev !== null && low.indexOf(prev) === 0) out[out.length - 1] = t;
+        else if (prev !== null && prev.indexOf(low) === 0) continue;
+        else out.push(t);
+      }
+      return out.join(" ");
+    }
+    function joinStory(base, spoken) {
+      var t = ISBAR.clean(spoken).trim();
+      if (!t) return base;
+      t = t.charAt(0).toUpperCase() + t.slice(1);
+      var cur = base.replace(/\s+$/, "");
+      return cur ? cur + (/[.!?,:;\n]$/.test(cur) ? " " : ". ") + t : t;
+    }
+    function showSpoken(session) {
+      var spoken = (session.finals + " " + session.interim).trim();
+      if (!spoken) return;
+      session.heard = true;
+      fields.story.value = joinStory(session.base, spoken);
       changed({ target: fields.story });
     }
-    function startRec() {
-      rec = new SR();
-      rec.lang = "en-AU";
-      rec.continuous = false;       // one phrase per session, restarted while listening: avoids repeats on Android
-      rec.interimResults = true;
-      rec.onresult = function (e) {
-        var interim = "";
-        for (var i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) { addSpoken(e.results[i][0].transcript); quiet = 0; }
-          else interim += e.results[i][0].transcript;
-        }
-        if (listening) live.textContent = interim ? "… " + interim : "Listening…";
-      };
-      rec.onerror = function (e) {
-        if (e.error === "no-speech" && ++quiet < 2) return;
-        var msg = {
-          "not-allowed": "Microphone access is off for this site. Allow it in your phone's settings, or use the mic on your keyboard.",
-          "service-not-allowed": "Dictation isn't available here. Use the mic on your keyboard instead.",
-          "network": "Dictation needs a connection on this phone. Use the mic on your keyboard instead.",
-          "no-speech": "Didn't hear anything, so dictation stopped. Tap Dictate to try again.",
-          "audio-capture": "No microphone found. Use the mic on your keyboard instead.",
-        }[e.error];
-        micState(false, msg || "Dictation stopped. Tap Dictate to try again.");
-      };
-      rec.onend = function () {
-        if (!listening) return;
-        try { rec.start(); } catch (err) { micState(false); }
-      };
-      try { rec.start(); micState(true); } catch (err) { micState(false, "Dictation couldn't start. Use the mic on your keyboard instead."); }
+    function endMessage(session) {
+      var err = {
+        "not-allowed": "Microphone access is off for this site. Allow it in your phone's settings, or use the mic on your keyboard.",
+        "service-not-allowed": "Dictation isn't available here (it often isn't in home-screen apps on iPhone). Use the mic on your keyboard.",
+        "network": "Dictation needs a connection on this phone. Use the mic on your keyboard instead.",
+        "audio-capture": "The microphone is busy or missing. Try again, or use the mic on your keyboard.",
+      }[session.error];
+      if (err) return err;
+      if (session.heard) return "Added to the story. Tap Dictate to add more.";
+      return "Didn't catch anything. Tap Dictate and try again.";
     }
-    function stopRec() {
-      listening = false;
-      if (rec) { try { rec.stop(); } catch (err) { /* already stopped */ } }
-      micState(false);
+    function finish(session) {
+      if (current !== session) return;
+      clearTimeout(session.timer);
+      current = null;
+      setMic("idle", endMessage(session));
+    }
+    function startDictation() {
+      var rec;
+      try { rec = new SR(); } catch (err) { live.textContent = "Dictation couldn't start. Use the mic on your keyboard."; return; }
+      var session = { rec: rec, base: fields.story.value, finals: "", interim: "", heard: false, error: null, timer: null };
+      current = session;
+      rec.lang = "en-AU";
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      rec.onresult = function (e) {
+        if (current !== session) return;
+        session.finals = finalsOf(e.results);
+        var interim = "";
+        for (var i = 0; i < e.results.length; i++) if (!e.results[i].isFinal) interim += e.results[i][0].transcript;
+        session.interim = interim.trim();
+        // Words show in the story as they are heard (iPhone often only marks them final at the end).
+        showSpoken(session);
+        live.textContent = LISTENING;
+      };
+      rec.onerror = function (e) { if (current === session && e.error !== "aborted") session.error = e.error; };
+      rec.onend = function () { finish(session); };
+      try { rec.start(); setMic("listening"); }
+      catch (err) { current = null; setMic("idle", "Dictation couldn't start. Tap Dictate again, or use the mic on your keyboard."); }
+    }
+    function stopDictation() {
+      var session = current;
+      if (!session) return;
+      setMic("finishing");
+      try { session.rec.stop(); } catch (err) { /* already stopped */ }
+      // Some phones never report the end: stop waiting after 2 seconds (the words are already in).
+      session.timer = setTimeout(function () {
+        try { session.rec.abort(); } catch (err) { /* gone */ }
+        finish(session);
+      }, 2000);
+    }
+    function cancelDictation() {
+      var session = current;
+      if (!session) return;
+      try { session.rec.abort(); } catch (err) { /* gone */ }
+      finish(session);
     }
     var micBtn = SR ? h("button", { type: "button", class: "call-btn mic", "aria-pressed": "false", onclick: function () {
-      if (listening) stopRec(); else { quiet = 0; startRec(); }
+      if (current) stopDictation(); else startDictation();
     } }, icon("mic", 16), micLabel) : null;
-    if (SR) window.addEventListener("hashchange", stopRec, { once: true });
+    if (SR) {
+      window.addEventListener("hashchange", cancelDictation, { once: true });
+      // Leaving the app kills the mic on phones, often without telling the page.
+      if (callHidden) document.removeEventListener("visibilitychange", callHidden);
+      callHidden = function () { if (document.hidden) cancelDictation(); };
+      document.addEventListener("visibilitychange", callHidden);
+    }
 
     var copyBtn = h("button", { type: "button", class: "call-btn", onclick: function () {
       var text = scriptText();
@@ -1126,6 +1182,7 @@
     }
     var clearBtn = h("button", { type: "button", class: "call-btn danger", onclick: function () {
       if (!window.confirm("Delete this story and script from this phone?")) return;
+      cancelDictation();
       CALL_FIELDS.forEach(function (k) { fields[k].value = ""; });
       setUrgency("");
       clearTimeout(timer);
