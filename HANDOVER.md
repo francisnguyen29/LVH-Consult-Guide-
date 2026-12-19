@@ -121,11 +121,12 @@ name gets through. A secret can be replaced but not viewed, so keep your own cop
   *"Read `AGENTS.md` first, then make this change."* All automated tests and safety checks run
   automatically on GitHub before anything goes live.
 
-## 8. Replace the sync robot (only needed once, if still on Francis's Google Cloud)
+## 8. Replace the sync robot (rarely needed)
 
 The weekly sync downloads the `.docx` using a free Google Cloud "robot" (service account) stored in
-GitHub secret `GDRIVE_SA_JSON`. If it has not yet been moved into `lvhconsultguide@gmail.com`'s own
-Google Cloud project:
+GitHub secret `GDRIVE_SA_JSON`. It lives in `lvhconsultguide@gmail.com`'s own Google Cloud project
+(moved there in December 2026), so nothing depends on a personal account. You only need these steps
+if its key is ever lost, leaked or deleted:
 
 1. Go to <https://console.cloud.google.com>, sign in as **`lvhconsultguide@gmail.com`**, and
    create a project (e.g. `lvh-consult-guide`, no billing card needed).
