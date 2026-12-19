@@ -1100,8 +1100,8 @@
     }
     function endMessage(session) {
       if (session.deaf) {
-        return "No sound is reaching dictation. This is a known iPhone bug (iOS 27, Apple is fixing it): "
-          + "dictation often works only once until the app is closed and reopened. Tap “Use keyboard mic” and press the microphone on your keyboard.";
+        return "iPhone dictation needs about a minute to reset after it was last used (an iPhone bug Apple is fixing). "
+          + "Try Dictate again in about " + session.wait + " seconds, or close the app fully and reopen it.";
       }
       var err = {
         "not-allowed": "Microphone access is off for this site. Allow it in your phone's settings, or use the mic on your keyboard.",
@@ -1111,7 +1111,7 @@
         "start": "Dictation couldn't start. Tap Dictate again, or use the mic on your keyboard.",
       }[session.error];
       if (err) return err;
-      if (session.heard) return "Added to the story. Tap Dictate to add more.";
+      if (session.heard) return APPLE && keep ? "Added to the story. Tap Dictate within 90 seconds to add more." : "Added to the story. Tap Dictate to add more.";
       return "Didn't catch anything. Tap Dictate and try again, or use the mic on your keyboard.";
     }
     function finish(session) {
@@ -1122,106 +1122,138 @@
       setMic("idle", endMessage(session));
       kbBtn.hidden = !(session.deaf || session.error || !session.heard);
     }
-    // iPhone (iOS 27, WebKit bug 326069): after one dictation is cut short with stop() or abort(),
-    // every later one in the tab gets silent audio. What reporters found keeps it working: short
-    // sessions that end by themselves (continuous = false, chained while the user keeps talking),
-    // never cut, with a speech-synthesis utterance just before each start. So on Apple devices we do
-    // that, and if no sound arrives at all we say so and offer the keyboard mic, which still works.
+    // iPhone (iOS 27, WebKit bug 326069, Apple's fix not shipped yet): the first dictation after the
+    // app opens works, but once a session ends, later ones in the tab get silent audio until about a
+    // minute or two has passed with no dictation. So on Apple devices one session is kept open:
+    // Stop only pauses it (words heard while paused are ignored), and Dictate within 90 seconds resumes
+    // the same session. After 90 seconds paused, or on leaving the page, the microphone is released.
+    // If a new session is deaf anyway, we say how long to wait.
     var APPLE = /Apple/.test(navigator.vendor || "");
-    var DEAF_MS = 7000;
-    function primeAudio() {
-      try {
-        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
-        var u = new SpeechSynthesisUtterance(" ");
-        u.volume = 0;
-        window.speechSynthesis.speak(u);
-      } catch (err) { /* not available */ }
+    var DEAF_MS = 7000, PAUSE_KEEP_MS = 90000, RESET_MS = 75000;
+    var keep = null;   // Apple only: { rec, from, len, paused, release }
+    function waitLeft() {
+      var since = Date.now() - (window.__lvhMicReleased || 0);
+      return since < RESET_MS ? Math.ceil((RESET_MS - since) / 1000) : 0;
+    }
+    function releaseKeep() {
+      if (!keep) return;
+      var k = keep;
+      keep = null;
+      clearTimeout(k.release);
+      try { k.rec.abort(); } catch (err) { /* gone */ }
+      window.__lvhMicReleased = Date.now();
+    }
+    function fakeResult(t, isFinal) { var r = [{ transcript: t }]; r.isFinal = isFinal; return r; }
+    function afterPrefix(t, skip) {
+      var n = 0;
+      while (n < t.length && n < skip.length && t.charAt(n).toLowerCase() === skip.charAt(n).toLowerCase()) n++;
+      return n >= skip.length - 3 ? t.slice(n) : t.slice(Math.min(t.length, skip.length));
     }
     function startRun(session) {
       var rec;
-      try { rec = new SR(); } catch (err) { session.error = "start"; finish(session); return false; }
-      var run = { rec: rec, sound: false, ended: false, deafTimer: null };
+      try { rec = new SR(); } catch (err) { session.error = "start"; finish(session); return; }
+      var run = { rec: rec, sound: false, ended: false, deafTimer: null, from: 0, len: 0, paused: false, release: null };
       session.run = run;
+      if (APPLE) keep = run;
       rec.lang = "en-AU";
-      rec.continuous = !APPLE;
+      rec.continuous = true;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
-      function mine() { return current === session && session.run === run; }
+      function active() { return current && current.run === run && !run.paused; }
       function heardSound() { run.sound = true; clearTimeout(run.deafTimer); }
-      rec.onsoundstart = rec.onspeechstart = function () { if (mine()) heardSound(); };
+      rec.onsoundstart = rec.onspeechstart = function () { if (active()) heardSound(); };
       rec.onresult = function (e) {
-        if (!mine()) return;
+        run.len = e.results.length;
+        run.results = e.results;
+        if (!active()) return;
         heardSound();
-        session.finals = finalsOf(e.results);
+        var sess = current, list = [];
+        for (var i = run.from; i < e.results.length; i++) {
+          var r = e.results[i], t = String(r[0].transcript || "");
+          // On resume, an unfinished result may carry on: drop the part that was there before.
+          if (i === run.from && run.skip) t = afterPrefix(t, run.skip);
+          list.push(fakeResult(t, r.isFinal));
+        }
+        sess.finals = finalsOf(list);
         var interim = "";
-        for (var i = 0; i < e.results.length; i++) if (!e.results[i].isFinal) interim += e.results[i][0].transcript;
-        session.interim = interim.trim();
+        list.forEach(function (r) { if (!r.isFinal) interim += r[0].transcript; });
+        sess.interim = interim.trim();
         // Words show in the story as they are heard (iPhone often only marks them final at the end).
-        showSpoken(session);
-        if (session.wanted) live.textContent = LISTENING;
+        showSpoken(sess);
+        live.textContent = LISTENING;
       };
       rec.onerror = function (e) {
-        if (mine() && e.error !== "aborted" && e.error !== "no-speech") session.error = e.error;
+        if (current && current.run === run && e.error !== "aborted" && e.error !== "no-speech") current.error = e.error;
       };
       rec.onend = function () {
-        if (!mine()) return;
         run.ended = true;
         clearTimeout(run.deafTimer);
-        session.done = joinText(session.done, joinText(session.finals, session.interim));
-        session.finals = session.interim = "";
-        if (APPLE && session.wanted && !session.error) {
-          // The phone ended this short session at a pause: listen again while the user keeps going.
-          setTimeout(function () {
-            if (current !== session) return;
-            if (session.wanted) startRun(session); else finish(session);
-          }, 250);
-        } else {
-          finish(session);
-        }
+        clearTimeout(run.release);
+        if (keep === run) { keep = null; window.__lvhMicReleased = Date.now(); }
+        if (current && current.run === run) finish(current);
       };
-      // No sound at all for a while: the microphone is deaf (the iPhone bug), or nobody is talking.
+      // No sound at all after starting: on iPhone that is the bug (or nobody is talking yet).
       run.deafTimer = setTimeout(function () {
-        if (!mine() || run.sound) return;
-        if (!session.heard) session.deaf = APPLE;
-        session.wanted = false;
-        try { rec.abort(); } catch (err) { /* gone */ }
-        finish(session);
+        if (!current || current.run !== run || run.sound) return;
+        var sess = current;
+        if (!sess.heard && APPLE) { sess.deaf = true; sess.wait = waitLeft() || 60; }
+        if (keep === run) releaseKeep(); else { try { rec.abort(); } catch (err) { /* gone */ } }
+        finish(sess);
       }, DEAF_MS);
-      if (APPLE) primeAudio();
-      try { rec.start(); return true; }
-      catch (err) { clearTimeout(run.deafTimer); session.error = "start"; finish(session); return false; }
+      try { rec.start(); }
+      catch (err) { clearTimeout(run.deafTimer); if (keep === run) keep = null; session.error = "start"; finish(session); }
     }
     function startDictation() {
       if (!SR) return;
       var session = { base: fields.story.value, done: "", finals: "", interim: "", heard: false, error: null,
-        deaf: false, timer: null, wanted: true, run: null };
+        deaf: false, wait: 0, timer: null, run: null };
       current = session;
       kbBtn.hidden = true;
       setMic("listening");
+      if (keep && !keep.ended) {
+        // iPhone: resume the session that is already open; only words from now on count.
+        clearTimeout(keep.release);
+        keep.paused = false;
+        keep.from = keep.len;
+        keep.skip = "";
+        var res = keep.results;
+        if (res && keep.len && !res[keep.len - 1].isFinal) {
+          keep.from = keep.len - 1;
+          keep.skip = String(res[keep.len - 1][0].transcript || "");
+        }
+        session.run = keep;
+        return;
+      }
       startRun(session);
     }
     function stopDictation() {
       var session = current;
       if (!session) return;
-      session.wanted = false;
-      setMic("finishing");
       var run = session.run;
+      if (APPLE && run && keep === run && !run.ended) {
+        // Pause instead of ending: ending is what makes the next dictation deaf.
+        session.done = joinText(session.done, joinText(session.finals, session.interim));
+        run.paused = true;
+        run.release = setTimeout(releaseKeep, PAUSE_KEEP_MS);
+        finish(session);
+        return;
+      }
+      setMic("finishing");
       if (!run || run.ended) { finish(session); return; }
-      // iPhone: don't cut the session (that is what breaks later ones); it ends by itself at the pause.
-      // Elsewhere stop() asks for the last words now.
-      if (!APPLE) { try { run.rec.stop(); } catch (err) { /* already stopped */ } }
-      // Some phones never report the end: stop waiting after a few seconds (the words are already in).
+      try { run.rec.stop(); } catch (err) { /* already stopped */ }
+      // Some phones never report the end: stop waiting after 2 seconds (the words are already in).
       session.timer = setTimeout(function () {
         try { run.rec.abort(); } catch (err) { /* gone */ }
         finish(session);
-      }, APPLE ? 4000 : 2000);
+      }, 2000);
     }
     function cancelDictation() {
       var session = current;
-      if (!session) return;
-      session.wanted = false;
-      if (session.run) { try { session.run.rec.abort(); } catch (err) { /* gone */ } }
-      finish(session);
+      if (session) {
+        if (session.run && session.run !== keep) { try { session.run.rec.abort(); } catch (err) { /* gone */ } }
+        finish(session);
+      }
+      releaseKeep();
     }
     // The keyboard's own mic keeps working when the page's dictation doesn't.
     var kbBtn = h("button", { type: "button", class: "call-btn", hidden: true, onclick: function () {
