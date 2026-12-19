@@ -9,7 +9,7 @@
 //   GEMINI_MODEL    optional, defaults to the model below
 "use strict";
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_CHARS = 4000;
 const PER_MINUTE = 6;            // per address, best effort (each function instance counts on its own)
 const hits = new Map();
