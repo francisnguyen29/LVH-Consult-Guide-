@@ -15,7 +15,7 @@
   var RULES = {
     i: [
       [/^(hi|hello|hey|good (morning|afternoon|evening))\b/, 3],
-      [/\b(my name is|this is|i'?m|i am)\b.{0,40}\b(pgy ?\d|intern|resident|rmo|jmo|reg|registrar|doctor|dr|covering|from|on (call|nights?|the))\b/, 3],
+      [/\b(my name is|this is|it'?s|i'?m|i am)\b.{0,40}\b(pgy ?\d|intern|resident|rmo|jmo|reg|registrar|doctor|dr|covering|from|on (call|nights?|the))\b/, 3],
       [/\bpgy ?\d\b|\b(intern|rmo|jmo)\b/, 2],
       [/\bcalling from\b/, 2],
     ],
@@ -66,7 +66,7 @@
       // Timing of the problem (3)
       [["last (known|seen) well", "lkw", "symptom onset", "onset (at|of|was)"], 3],
       // What is being asked for (3)
-      [["needs? (a|an|urgent|ipu|approval)", "requires? (a|an|urgent)", "referr(al|ing) for"], 3],
+      [["needs? (a|an|urgent|ipu|approval)", "requires? (a|an|urgent)", "referr(al|ing) for"], 3, /\b(i think|i suspect|likely|probably|impression)\b/],
     ],
     b: [
       // Conditions (2)
@@ -139,7 +139,7 @@
     ],
   };
   KEYS.forEach(function (k) {
-    (VOCAB[k] || []).forEach(function (group) { RULES[k].push([vocab(group[0]), group[1]]); });
+    (VOCAB[k] || []).forEach(function (group) { RULES[k].push([vocab(group[0]), group[1], group[2]]); });
   });
   // A test name followed by a number ("Hb 72", "neutrophils 0.3", "MAP of 55") is a result.
   RULES.a.push([/\b(hb|wcc|plt|platelets|neutrophils|crp|k|na|potassium|sodium|creat\w*|egfr|urea|lactate|trop\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|rr|sats?|spo2|temp|gcs|ews|nihss|ecog)\b(?: (?:count|level|of|is|was|at|now|has|on|risen|dropped|fallen|down|up|from|low|high))*\s*(?:to )?\d/, 2]);
@@ -184,8 +184,10 @@
     "please", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
     "ceased", "withheld", "given", "allergic", "allergies", "plan", "i'd be grateful", "would you be able",
     "would like", "any advice", "advice", "i was hoping", "wondering", "should we", "do you think", "is it ok",
-    "could i", "can i", "happy for you", "take over", "what would you"];
-  var CUE_RE = new RegExp("\\s+(?=(" + CUES.map(function (c) {
+    "could i", "can i", "happy for you", "take over", "what would you", "calling about", "calling regarding",
+    "i'm calling", "lmp", "last menstrual", "previous", "she is", "he is", "she's", "he's"];
+  // Not after "no / nil / any ...": "no allergies" stays together.
+  var CUE_RE = new RegExp("(?<!\\b(?:no|nil|any|known|of|the|his|her|a|an|i'?m|i am|am|was|we'?re|are))\\s+(?=(" + CUES.map(function (c) {
     return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   }).join("|") + ")(?![a-z]))", "gi");
   var LONG_RUN = 14;   // words without a full stop before we split at cues
@@ -205,7 +207,7 @@
       while (i < pieces.length - 1 && DANGLING.test(cur) && cur.split(/\s+/).length <= 3) {
         cur = cur + " " + pieces[++i];
       }
-      var m = i < pieces.length - 1 && cur.match(/^(.*\S)\s+(and|so|but|then)$/i);
+      var m = i < pieces.length - 1 && cur.match(/^(.*\S)\s+(and|so|but|then|or)$/i);
       if (m) { cur = m[1]; pieces[i + 1] = m[2] + " " + pieces[i + 1]; }
       out.push(cur);
     }
@@ -227,7 +229,10 @@
   function score(sentence) {
     var low = sentence.toLowerCase(), out = {};
     KEYS.forEach(function (k) {
-      out[k] = RULES[k].reduce(function (n, rule) { return n + (rule[0].test(low) ? rule[1] : 0); }, 0);
+      // A rule's optional third part: words that switch it off ("I think she needs a ..." is an impression).
+      out[k] = RULES[k].reduce(function (n, rule) {
+        return n + (rule[0].test(low) && !(rule[2] && rule[2].test(low)) ? rule[1] : 0);
+      }, 0);
     });
     return out;
   }

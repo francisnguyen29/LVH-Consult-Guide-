@@ -171,3 +171,21 @@ test("vocabulary: made-up sentences for every specialty sort into the right box"
   assert.deepStrictEqual(wrong, []);
   assert.ok(Object.keys(bySpecialty).length >= 33);
 });
+
+test("full made-up consults (ortho, rheum, O&G), typed and dictated, land in the right boxes", () => {
+  const cases = [
+    ["Hi, I'm Sam, the PGY2 on the surgical ward. I'm calling about an 84 year old woman in bed 12 who fell from standing onto her right hip this afternoon. Background of AF on apixaban, CKD stage 3 and osteoporosis. She lives alone and mobilises with a frame. On exam her right leg is shortened and externally rotated, neurovascularly intact distally. X-ray shows a displaced neck of femur fracture. I think she needs a hemiarthroplasty. Could you review her and accept her under ortho?",
+      { i: "I'm Sam", s: "I'm calling about", b: "osteoporosis", a: "needs a hemiarthroplasty", r: "accept her" }],
+    ["hi it's sam the pgy2 calling about an 84 year old lady bed 12 fell from standing onto her right hip this afternoon background AF on apixaban CKD and osteoporosis lives alone with a frame on exam right leg shortened and externally rotated neurovascularly intact x-ray shows displaced neck of femur fracture could you review her and accept under ortho",
+      { i: "pgy2", s: "fell from standing", b: "apixaban", a: "externally rotated", r: "accept under ortho" }],
+    ["hi it's alex the med reg calling about a 58 year old man hot swollen left knee since yesterday background gout CKD hypertension on allopurinol temp 37.9 knee has a large effusion can't weight bear CRP 180 worried about septic arthritis versus gout would you be able to aspirate the joint tonight, or should we wait for ortho",
+      { i: "med reg", s: "hot swollen left knee", b: "allopurinol", a: "septic arthritis", r: "aspirate the joint tonight" }],
+    ["hi it's jo the ED RMO calling about a 29 year old woman G2P1 lower abdominal pain and PV bleeding since this morning LMP 7 weeks ago previous caesarean in 2021 no allergies she is pale HR 112 BP 98/60 tender left iliac fossa with guarding ultrasound shows no IUP with free fluid concerned about a ruptured ectopic could you come and see her urgently",
+      { i: "ED RMO", s: "PV bleeding", b: "no allergies", a: "free fluid", r: "come and see her" }],
+  ];
+  for (const [story, want] of cases) {
+    const r = ISBAR.sort(ISBAR.clean(story));
+    for (const k of Object.keys(want)) assert.ok(r[k].includes(want[k]), `${k} should include "${want[k]}": ${JSON.stringify(r)}`);
+    assert.ok(!/\bor\.|\bno\./i.test(Object.values(r).join(" ")), "no stray 'or.' / 'no.'");
+  }
+});
