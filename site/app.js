@@ -342,6 +342,8 @@
   function buildIndex() {
     // The guide's own words (lower case, so not people's names) are never "corrected" by the call builder's spelling fixer.
     if (window.ISBAR && ISBAR.addCommon) ISBAR.addCommon(JSON.stringify(guide).match(/\b[a-z]{4,}\b/g), 2);
+    // Learnt fixes are checked against medical and guide words, so load them again now the guide's words are known.
+    if (window.ISBAR && ISBAR.addLearned) ISBAR.addLearned((window.LEARNED_WORDS || []).concat(readList(LEARN_KEY)));
     index = guide.specialties.map(function (s) {
       var texts = [];
       ["inHours", "afterHours", "pathway"].forEach(function (k) {
@@ -550,6 +552,21 @@
   function writeList(key, list) {
     try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); }
     catch (e) { /* private mode or storage off: just don't remember */ }
+  }
+  // Word fixes learnt from "Tidy with AI" on this phone: [heard, fixed] pairs only (never the story),
+  // used offline by ISBAR.spell. Kept until "Forget learnt words" on About.
+  var LEARN_KEY = "lvh-learned", LEARN_MAX = 300;
+  if (window.ISBAR && ISBAR.addLearned) ISBAR.addLearned(readList(LEARN_KEY));
+  function rememberFixes(pairs) {
+    if (!window.ISBAR || !ISBAR.learnable) return [];
+    var good = ISBAR.learnable(pairs);
+    if (!good.length) return [];
+    var list = readList(LEARN_KEY).filter(function (p) {
+      return !good.some(function (g) { return g[0] === String(p[0]).toLowerCase(); });
+    }).concat(good);
+    writeList(LEARN_KEY, list.slice(-LEARN_MAX));
+    ISBAR.addLearned(good);
+    return good;
   }
   function isPinned(id) { return readList(PIN_KEY).indexOf(id) !== -1; }
   function togglePin(id) {
@@ -1110,8 +1127,13 @@
           aiPanel.hidden = true;
           var extra = ISBAR.newNumbers(aiText, x.j);
           var fixedList = (x.j.fixed || []).map(function (f) { return f[0] + " → " + f[1]; });
+          var learnt = rememberFixes(x.j.fixed);
+          // Share the word pairs (only) so every phone can learn them; the site ignores this unless set up.
+          if (learnt.length) fetch("/api/learn", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pairs: learnt }) }).catch(function () {});
           live.textContent = "Tidied by AI. Check every box before you call: AI can make mistakes."
             + (fixedList.length ? " Words it changed: " + fixedList.join(", ") + "." : "")
+            + (learnt.length ? " Learnt " + learnt.length + " of these for next time, so Sort into ISBAR fixes them offline too." : "")
             + (extra.length ? " Numbers that weren't in your story: " + extra.join(", ") + ". Check or delete them." : "");
           fields.i.focus();
         })
@@ -1493,7 +1515,8 @@
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),
-          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. The app sends nothing anywhere, except when you tap “Tidy with AI” and then Send: that sends the text shown to you (with names, MRNs, dates of birth, mobile numbers and emails removed) to Google Gemini’s free service, which may use it to improve Google’s products. If you dictate (the Dictate button or your keyboard’s mic), your phone’s speech service may process the audio on Apple’s or Google’s servers.")),
+          h("p", null, "Checklist ticks are not saved and no data about you or your patients is collected. There are no cookies or analytics. Specialties you pin are remembered on this phone only to list them on the home page. A story you type in “Prepare your call” is kept on this phone only and deleted automatically 12 hours after your last edit, or when you tap Clear all. The app sends nothing anywhere, except when you tap “Tidy with AI” and then Send: that sends the text shown to you (with names, MRNs, dates of birth, mobile numbers and emails removed) to Google Gemini’s free service, which may use it to improve Google’s products. Words the AI corrected (for example “funeral fracture” → “humeral fracture”) are remembered on this phone so “Sort into ISBAR” fixes them offline next time, and those word pairs only (never your story) are shared so the app can learn them for everyone. If you dictate (the Dictate button or your keyboard’s mic), your phone’s speech service may process the audio on Apple’s or Google’s servers.")),
+        learntCard(),
         installSteps(),
         guide.resources && guide.resources.length ? h("section", { class: "card prose" },
           h("h2", null, "Resources"),
@@ -1502,6 +1525,19 @@
         footer("", true)),
     ], true);
     document.title = "About · LVH Consult Guide";
+  }
+
+  // About: how many word fixes this phone has learnt, with a button to forget them.
+  function learntCard() {
+    var n = readList(LEARN_KEY).length;
+    if (!n) return null;
+    var note = h("p", { class: "small" }, "This phone has learnt " + n + " word fix" + (n === 1 ? "" : "es") + " from “Tidy with AI”.");
+    var btn = h("button", { type: "button", class: "linkish", onclick: function () {
+      try { localStorage.removeItem(LEARN_KEY); } catch (e) {}
+      note.textContent = "Forgotten. Close and reopen the app to stop using them.";
+      btn.remove();
+    } }, "Forget learnt words");
+    return h("section", { class: "card prose" }, h("h2", null, "Learnt words"), note, btn);
   }
 
   function notFound() {

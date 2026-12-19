@@ -56,5 +56,7 @@ window.MED_WORDS = (
 + "afebrile febrile tachycardic bradycardic hypotensive hypertensive hypoxic tachypnoeic diaphoretic "
 + "peritonitic distended tender guarding crepitations crackles wheeze stridor "
 + "dysphagia odynophagia dyspepsia urticarial erythematous oedematous "
-+ "intubated extubated ventilated haemodynamically psych embolise embolised embolisation"
++ "intubated extubated ventilated haemodynamically psych embolise embolised embolisation "
++ "humerus humeral comminuted tenderness midshaft neurovascularly distally proximally displaced undisplaced "
++ "angulated angulation dislocated dislocation backslab"
 ).split(" ");

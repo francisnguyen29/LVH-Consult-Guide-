@@ -1,0 +1,59 @@
+name: Learn words
+
+# Adds word fixes from "Tidy with AI" to site/learned.js so every phone fixes them offline.
+# Phones post word pairs (never stories) via api/learn.js as comments on the "learned-words" issue;
+# a pair is added once at least 2 tidies reported it and it passes the app's medical-word check.
+# To remove a bad fix: delete its comments on the issue, then run this workflow by hand.
+on:
+  schedule:
+    - cron: "17 20 * * 0"   # Monday ~07:17 Sydney, after the guide sync
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the learned-words issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/issues?labels=learned-words&state=all&per_page=1" --jq '.[0].number // empty')
+          echo "[]" > "$RUNNER_TEMP/comments.json"
+          if [ -n "$n" ]; then
+            page=1; echo "[]" > "$RUNNER_TEMP/all.json"
+            while :; do
+              gh api "repos/${{ github.repository }}/issues/$n/comments?per_page=100&page=$page" > "$RUNNER_TEMP/p.json"
+              [ "$(jq length "$RUNNER_TEMP/p.json")" = 0 ] && break
+              jq -s 'add' "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/p.json" > "$RUNNER_TEMP/m.json" && mv "$RUNNER_TEMP/m.json" "$RUNNER_TEMP/all.json"
+              page=$((page+1))
+            done
+            mv "$RUNNER_TEMP/all.json" "$RUNNER_TEMP/comments.json"
+          fi
+          echo "Comments read: $(jq length "$RUNNER_TEMP/comments.json")"
+
+      - name: Build site/learned.js
+        run: |
+          node scripts/make_learned.js "$RUNNER_TEMP/comments.json" data/guide.json > "$RUNNER_TEMP/learned.js"
+          node -e 'global.window={};require(process.argv[1]);if(!Array.isArray(window.LEARNED_WORDS))process.exit(1)' "$RUNNER_TEMP/learned.js"
+          cp "$RUNNER_TEMP/learned.js" site/learned.js
+          node --test tests/isbar.test.js
+          echo "Learned pairs: $(grep -c '^  \[' site/learned.js || true)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit if changed
+        run: |
+          git diff --quiet site/learned.js && { echo "No change"; exit 0; }
+          git config user.name "consult-guide-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/learned.js
+          git commit -m "Learned words: update word fixes from Tidy with AI"
+          git push

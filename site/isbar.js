@@ -613,12 +613,50 @@
     [/\b(intact) (disability|distantly|this tally|distal e|the stately|dist ally)(?: (i|no|know|eye))? (open|closed)\b/gi, "$1 distally. No $4"],
     [/\b(replacement|replacements|prosthesis|arthroplasty|stent|stents|graft|catheter|idc|drain|drains|line|picc|cannula|tube|pacemaker|ppm|icd|nail|plate|screws?|wires?|implant|mesh|shunt) (institute|in city|insitu|in sit you|in situation)\b/gi, "$1 in situ"],
   ];
+  // ---- Learning from "Tidy with AI": the word fixes Gemini made ("funeral fracture" -> "humeral
+  // fracture") are kept and used offline by spell(). Only safe pairs are kept (learnable()): no digits,
+  // short, the fix made of known words with at least one medical word, and a single heard word must not
+  // be an everyday word. Sources: this phone's own (localStorage "lvh-learned", app.js) and the shared
+  // list site/learned.js (fixes seen on several phones, built by .github/workflows/learn.yml).
+  var LEARNED = Object.create(null), LEARNED_RE = null;
+  function learnable(pairs) {
+    return (pairs || []).filter(function (p) {
+      if (!p || p.length !== 2) return false;
+      var heard = String(p[0]).toLowerCase().replace(/\s+/g, " ").trim(), fix = String(p[1]).trim();
+      if (!heard || !fix || heard === fix.toLowerCase()) return false;
+      if (/[^a-z' -]/.test(heard) || /[^A-Za-z' -]/.test(fix)) return false;
+      var hw = heard.split(" "), fw = fix.toLowerCase().split(" ");
+      if (hw.length > 5 || fw.length > 6 || heard.length > 50 || fix.length > 60) return false;
+      if (hw.length === 1 && COMMON[heard]) return false;
+      // Never "correct" words that are already right: a heard run made only of medical or guide words stays.
+      if (hw.every(function (w) { return MED[w] || COMMON[w] === 2; })) return false;
+      if (!fw.every(function (w) { return MED[w] || COMMON[w] || CAPS_MAP[w]; })) return false;
+      return fw.some(function (w) { return MED[w] || COMMON[w] === 2; });
+    }).map(function (p) { return [String(p[0]).toLowerCase().replace(/\s+/g, " ").trim(), String(p[1]).trim()]; });
+  }
+  function addLearned(pairs) {
+    learnable(pairs).forEach(function (p) { LEARNED[p[0]] = p[1]; });
+    var keys = Object.keys(LEARNED).sort(function (a, b) { return b.length - a.length; });
+    LEARNED_RE = keys.length ? new RegExp("\\b(" + keys.map(function (k) {
+      return k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+    }).join("|") + ")\\b", "gi") : null;
+  }
   function spell(text) {
     text = String(text || "");
     var fixes = [], tokens = [], re = /[A-Za-z][A-Za-z']*/g, m;
+    if (LEARNED_RE) {
+      text = text.replace(LEARNED_RE, function (whole) {
+        var fixed = LEARNED[whole.toLowerCase().replace(/\s+/g, " ")];
+        if (!fixed) return whole;
+        fixed = keepCase(whole.split(/\s+/)[0], fixed);
+        fixes.push([whole, fixed]);
+        return fixed;
+      });
+    }
     PHRASES.forEach(function (ph) {
       text = text.replace(ph[0], function (whole) {
         var fixed = whole.replace(new RegExp(ph[0].source, "i"), ph[1]);
+        if (/^[A-Z]/.test(whole)) fixed = fixed.charAt(0).toUpperCase() + fixed.slice(1);
         if (fixed !== whole) fixes.push([whole, fixed]);
         return fixed;
       });
@@ -663,6 +701,7 @@
   }
   if (root.COMMON_WORDS) addCommon(root.COMMON_WORDS.split(" "));
   if (root.MED_WORDS) addMedical(root.MED_WORDS, 3, true);
+  if (root.LEARNED_WORDS) addLearned(root.LEARNED_WORDS);
 
   var STOP = ("with without from that this have been when where which what will would there their "
     + "they them then than also only into onto over under upon about after before including include "
@@ -819,6 +858,6 @@
     return t;
   }
 
-  root.ISBAR = { scrub: scrub, newNumbers: newNumbers, sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean,
+  root.ISBAR = { learnable: learnable, addLearned: addLearned, scrub: scrub, newNumbers: newNumbers, sort: sort, missing: missing, sentences: sentences, keyWords: keyWords, clean: clean,
     spell: spell, addMedical: addMedical, addCommon: addCommon };
 })(typeof window !== "undefined" ? window : globalThis);

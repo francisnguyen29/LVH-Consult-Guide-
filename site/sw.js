@@ -14,6 +14,7 @@ var SHELL = [
   "/tel.js",
   "/words.js",
   "/medwords.js",
+  "/learned.js",
   "/isbar.js",
   "/manifest.webmanifest",
   "/fonts/inter-latin-wght.woff2",
