@@ -81,7 +81,9 @@ async function askModel(model, story, specialty, key) {
   const j = JSON.parse(text);
   return {
     i: boxText(j.i), s: boxText(j.s), b: boxText(j.b), a: boxText(j.a), r: boxText(j.r),
-    fixed: Array.isArray(j.fixed) ? j.fixed.filter((f) => Array.isArray(f) && f.length === 2).slice(0, 30)
+    // only changes to words that really are in the story (the model sometimes copies the example)
+    fixed: Array.isArray(j.fixed) ? j.fixed.filter((f) => Array.isArray(f) && f.length === 2
+      && story.toLowerCase().includes(String(f[0]).toLowerCase()) && String(f[0]).toLowerCase() !== String(f[1]).toLowerCase()).slice(0, 30)
       .map((f) => [String(f[0]).slice(0, 80), String(f[1]).slice(0, 80)]) : []
   };
 }

@@ -13,7 +13,7 @@ for (const f of ["words", "medwords", "isbar"]) vm.runInContext(fs.readFileSync(
 const ISBAR = ctx.ISBAR;
 const api = require("../api/tidy.js");
 
-const STORY = "Calling about Mrs Jane Citizen MRN 1234567 DOB 01/02/1950 in bed 4 mobile 0400 000 000 email test@example.com 72 year old with chest pain HR 110";
+const STORY = "Calling about Mrs Jane Citizen MRN 1234567 DOB 01/02/1950 in bed 4 mobile 0400 000 000 email test@example.com 72 year old with chest pain HR 110 trope onion 450";
 
 test("scrub removes identifiers, keeps the clinical story (phone and server agree)", () => {
   const r = ISBAR.scrub(STORY);
