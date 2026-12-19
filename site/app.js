@@ -1090,71 +1090,147 @@
       var cur = base.replace(/\s+$/, "");
       return cur ? cur + (/[.!?,:;\n]$/.test(cur) ? " " : ". ") + t : t;
     }
+    function joinText(a, b) { a = (a || "").trim(); b = (b || "").trim(); return a && b ? a + " " + b : a || b; }
     function showSpoken(session) {
-      var spoken = (session.finals + " " + session.interim).trim();
+      var spoken = joinText(session.done, joinText(session.finals, session.interim));
       if (!spoken) return;
       session.heard = true;
       fields.story.value = joinStory(session.base, spoken);
       changed({ target: fields.story });
     }
     function endMessage(session) {
+      if (session.deaf) {
+        return "No sound is reaching dictation. This is a known iPhone bug (iOS 27, Apple is fixing it): "
+          + "dictation often works only once until the app is closed and reopened. Tap “Use keyboard mic” and press the microphone on your keyboard.";
+      }
       var err = {
         "not-allowed": "Microphone access is off for this site. Allow it in your phone's settings, or use the mic on your keyboard.",
         "service-not-allowed": "Dictation isn't available here (it often isn't in home-screen apps on iPhone). Use the mic on your keyboard.",
         "network": "Dictation needs a connection on this phone. Use the mic on your keyboard instead.",
         "audio-capture": "The microphone is busy or missing. Try again, or use the mic on your keyboard.",
+        "start": "Dictation couldn't start. Tap Dictate again, or use the mic on your keyboard.",
       }[session.error];
       if (err) return err;
       if (session.heard) return "Added to the story. Tap Dictate to add more.";
-      return "Didn't catch anything. Tap Dictate and try again.";
+      return "Didn't catch anything. Tap Dictate and try again, or use the mic on your keyboard.";
     }
     function finish(session) {
       if (current !== session) return;
       clearTimeout(session.timer);
+      if (session.run) clearTimeout(session.run.deafTimer);
       current = null;
       setMic("idle", endMessage(session));
+      kbBtn.hidden = !(session.deaf || session.error || !session.heard);
     }
-    function startDictation() {
+    // iPhone (iOS 27, WebKit bug 326069): after one dictation is cut short with stop() or abort(),
+    // every later one in the tab gets silent audio. What reporters found keeps it working: short
+    // sessions that end by themselves (continuous = false, chained while the user keeps talking),
+    // never cut, with a speech-synthesis utterance just before each start. So on Apple devices we do
+    // that, and if no sound arrives at all we say so and offer the keyboard mic, which still works.
+    var APPLE = /Apple/.test(navigator.vendor || "");
+    var DEAF_MS = 7000;
+    function primeAudio() {
+      try {
+        if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+        var u = new SpeechSynthesisUtterance(" ");
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      } catch (err) { /* not available */ }
+    }
+    function startRun(session) {
       var rec;
-      try { rec = new SR(); } catch (err) { live.textContent = "Dictation couldn't start. Use the mic on your keyboard."; return; }
-      var session = { rec: rec, base: fields.story.value, finals: "", interim: "", heard: false, error: null, timer: null };
-      current = session;
+      try { rec = new SR(); } catch (err) { session.error = "start"; finish(session); return false; }
+      var run = { rec: rec, sound: false, ended: false, deafTimer: null };
+      session.run = run;
       rec.lang = "en-AU";
-      rec.continuous = true;
+      rec.continuous = !APPLE;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
+      function mine() { return current === session && session.run === run; }
+      function heardSound() { run.sound = true; clearTimeout(run.deafTimer); }
+      rec.onsoundstart = rec.onspeechstart = function () { if (mine()) heardSound(); };
       rec.onresult = function (e) {
-        if (current !== session) return;
+        if (!mine()) return;
+        heardSound();
         session.finals = finalsOf(e.results);
         var interim = "";
         for (var i = 0; i < e.results.length; i++) if (!e.results[i].isFinal) interim += e.results[i][0].transcript;
         session.interim = interim.trim();
         // Words show in the story as they are heard (iPhone often only marks them final at the end).
         showSpoken(session);
-        live.textContent = LISTENING;
+        if (session.wanted) live.textContent = LISTENING;
       };
-      rec.onerror = function (e) { if (current === session && e.error !== "aborted") session.error = e.error; };
-      rec.onend = function () { finish(session); };
-      try { rec.start(); setMic("listening"); }
-      catch (err) { current = null; setMic("idle", "Dictation couldn't start. Tap Dictate again, or use the mic on your keyboard."); }
+      rec.onerror = function (e) {
+        if (mine() && e.error !== "aborted" && e.error !== "no-speech") session.error = e.error;
+      };
+      rec.onend = function () {
+        if (!mine()) return;
+        run.ended = true;
+        clearTimeout(run.deafTimer);
+        session.done = joinText(session.done, joinText(session.finals, session.interim));
+        session.finals = session.interim = "";
+        if (APPLE && session.wanted && !session.error) {
+          // The phone ended this short session at a pause: listen again while the user keeps going.
+          setTimeout(function () {
+            if (current !== session) return;
+            if (session.wanted) startRun(session); else finish(session);
+          }, 250);
+        } else {
+          finish(session);
+        }
+      };
+      // No sound at all for a while: the microphone is deaf (the iPhone bug), or nobody is talking.
+      run.deafTimer = setTimeout(function () {
+        if (!mine() || run.sound) return;
+        if (!session.heard) session.deaf = APPLE;
+        session.wanted = false;
+        try { rec.abort(); } catch (err) { /* gone */ }
+        finish(session);
+      }, DEAF_MS);
+      if (APPLE) primeAudio();
+      try { rec.start(); return true; }
+      catch (err) { clearTimeout(run.deafTimer); session.error = "start"; finish(session); return false; }
+    }
+    function startDictation() {
+      if (!SR) return;
+      var session = { base: fields.story.value, done: "", finals: "", interim: "", heard: false, error: null,
+        deaf: false, timer: null, wanted: true, run: null };
+      current = session;
+      kbBtn.hidden = true;
+      setMic("listening");
+      startRun(session);
     }
     function stopDictation() {
       var session = current;
       if (!session) return;
+      session.wanted = false;
       setMic("finishing");
-      try { session.rec.stop(); } catch (err) { /* already stopped */ }
-      // Some phones never report the end: stop waiting after 2 seconds (the words are already in).
+      var run = session.run;
+      if (!run || run.ended) { finish(session); return; }
+      // iPhone: don't cut the session (that is what breaks later ones); it ends by itself at the pause.
+      // Elsewhere stop() asks for the last words now.
+      if (!APPLE) { try { run.rec.stop(); } catch (err) { /* already stopped */ } }
+      // Some phones never report the end: stop waiting after a few seconds (the words are already in).
       session.timer = setTimeout(function () {
-        try { session.rec.abort(); } catch (err) { /* gone */ }
+        try { run.rec.abort(); } catch (err) { /* gone */ }
         finish(session);
-      }, 2000);
+      }, APPLE ? 4000 : 2000);
     }
     function cancelDictation() {
       var session = current;
       if (!session) return;
-      try { session.rec.abort(); } catch (err) { /* gone */ }
+      session.wanted = false;
+      if (session.run) { try { session.run.rec.abort(); } catch (err) { /* gone */ } }
       finish(session);
     }
+    // The keyboard's own mic keeps working when the page's dictation doesn't.
+    var kbBtn = h("button", { type: "button", class: "call-btn", hidden: true, onclick: function () {
+      fields.story.readOnly = false;
+      fields.story.focus();
+      var n = fields.story.value.length;
+      try { fields.story.setSelectionRange(n, n); } catch (err) { /* fine */ }
+      live.textContent = "Press the microphone on your keyboard to dictate.";
+    } }, icon("mic", 16), "Use keyboard mic");
     var micBtn = SR ? h("button", { type: "button", class: "call-btn mic", "aria-pressed": "false", onclick: function () {
       if (current) stopDictation(); else startDictation();
     } }, icon("mic", 16), micLabel) : null;
@@ -1221,7 +1297,7 @@
         h("p", { class: "note mt4" }, "Start with your question, then type or dictate the story in any order and sort it into ISBAR."),
         questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
-        h("div", { class: "call-actions" }, micBtn, sortBtn),
+        h("div", { class: "call-actions" }, micBtn, kbBtn, sortBtn),
         live,
         spellNote,
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),

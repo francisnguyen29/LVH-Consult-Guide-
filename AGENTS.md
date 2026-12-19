@@ -151,6 +151,14 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 
 ## Phone gotchas (learnt the hard way)
 
+- **iPhone dictation (iOS 27, WebKit bug 326069):** after one Web Speech session is cut with `stop()`/`abort()`,
+  every later session in the tab gets silent audio (mic indicator on, no results). Apple's fix is not shipped yet
+  (Dec 2026). So on Apple devices (`APPLE` in app.js) dictation runs short sessions (`continuous = false`) that end
+  by themselves and are chained while the user keeps talking, primes each with a silent speech-synthesis
+  utterance, and never cuts a session unless it hangs. If no sound arrives for 7 s it stops, explains, and shows
+  "Use keyboard mic" (the keyboard's mic key is unaffected). Android/Chrome keeps one continuous session.
+  Once Apple ships the fix this can stay; it is harmless.
+
 - iPhone Safari and home-screen apps colour the status-bar area from the **body**
   background, so `body` is navy and the page is drawn on `#app`. Don't make body light
   again or the top goes blurry.
