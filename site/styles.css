@@ -462,6 +462,7 @@ details.card.call summary h2 { font-size: 15px; }
 .call-script p + p { margin-top: 8px; }
 .call-script .small { margin: 0; }
 .call-missing { margin-top: 12px; font-size: 14px; }
+.call-empty { margin-top: 12px; }
 .call-missing summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .call-missing .bullets { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .call-saved { margin-top: 8px; }

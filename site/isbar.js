@@ -62,7 +62,7 @@
         "seizures?", "seizing", "headache", "vomiting", "haematemesis", "pr bleed(ing)?", "epistaxis", "nosebleed",
         "loss of vision", "vision loss", "urticaria", "anaphyla\\w*", "fallen out", "dislodged", "pulled out",
         "not draining", "blocked", "pedestrian", "mva|mvc|mba", "versus", "bite", "assault(ed)?", "stab\\w*",
-        "overdose", "od", "self[- ]harm", "found down", "code blue", "met call", "rapid response"], 2],
+        "overdose", "od", "self[- ]harm", "distress(ed)?", "found down", "code blue", "met call", "rapid response"], 2],
       // Timing of the problem (3)
       [["last (known|seen) well", "lkw", "symptom onset", "onset (at|of|was)"], 3],
       // What is being asked for (3)
@@ -80,7 +80,8 @@
         "depression", "anxiety", "ptsd", "aaa", "pvd", "pad", "stroke", "dvt", "pe", "hereditary angioedema",
         "g\\d+ ?p\\d+", "primip\\w*", "multip\\w*", "weeks gestation", "gestation", "\\d+ ?\\/40", "pregnan\\w*",
         "glaucoma", "cataracts?", "contact lens(es)?", "osteoporosis", "obes(e|ity)", "bmi",
-        "intellectual disability", "autism", "ndis"], 2],
+        "intellectual disability", "autism", "ndis", "scleroderma", "systemic sclerosis", "lam", "lymphangioleiomyomatosis",
+        "melanoma", "vp shunt", "shunt", "small cell", "pancreatitis", "postpartum", "returned from", "travel(led)?"], 2],
       // Medicines and treatments (2)
       [["on (iv|oral|po|sc|im|subcut)", "tacrolimus", "mycophenolate", "cyclosporin", "azathioprine",
         "hydroxychloroquine", "prednisolone", "dexamethasone", "steroids?", "immunosuppress\\w*", "biologics?",
@@ -96,7 +97,7 @@
         "allopurinol", "colchicine", "denosumab", "bisphosphonates?", "ppi", "pantoprazole", "antiretrovirals?",
         "antibiotics", "abx", "cefazolin", "ceftriaxone", "flucloxacillin", "vancomycin", "meropenem",
         "piptaz", "tazocin", "augmentin", "amoxicillin", "doxycycline", "metronidazole", "gentamicin",
-        "fluconazole"], 2],
+        "fluconazole", "sirolimus", "haloperidol", "ceftazidime"], 2],
       // Operations and procedures (2)
       [["laparotomy", "laparoscop\\w*", "appendicectomy", "cholecystectomy", "hemicolectomy", "whipple",
         "tonsillectomy", "arthroplasty", "tkr", "thr", "orif", "hemiarthroplasty", "craniotomy", "evar",
@@ -106,7 +107,8 @@
       [["goals of care", "advance care (directive|plan)", "acd", "not for (intubation|icu|cpr|resus\\w*|met calls?|escalation)",
         "nfr", "resus(citation)? plan", "arp", "mental health act", "scheduled", "community treatment order", "cto",
         "lives (alone|with)", "carer", "frame", "walker", "wheelchair", "pack[- ]years", "ivdu", "illicit",
-        "failed", "trial of", "(first|second)[- ]line", "last (week|month|year)", "in \\d{4}"], 2],
+        "failed", "trial of", "(first|second)[- ]line", "last (week|month|year)", "in \\d{4}", "yesterday",
+        "post (\\w+ )?(angiogram|op|procedure|partum|surgery)", "who had", "she was on", "he was on"], 2],
     ],
     a: [
       // Examination findings (2)
@@ -117,13 +119,16 @@
         "posterior tibial", "radial pulse", "cap(illary)? refill", "sensation", "neurovascular(ly)?", "nv intact",
         "shortened", "externally rotated", "deformity", "compartment", "laceration", "unable to (flex|extend|move|weight bear)",
         "stridor", "drooling", "muffled", "trismus", "uvula", "pupils?", "sluggish", "midline shift",
-        "seatbelt sign", "primary survey", "secondary survey", "fast (scan)?", "wound", "ooz\\w*", "dehisc\\w*",
+        "seatbelt sign", "primary survey", "secondary survey", "fast( scan)?", "wound", "ooz\\w*", "dehisc\\w*",
         "agitat\\w*", "internal stimuli", "suicidal", "ideation", "hallucinat\\w*", "delusion\\w*", "psychotic",
         "visual acuity", "red eye", "delirium", "delirious", "pulling at lines", "retaining", "retention",
         "bladder scan", "haematuria", "ecog", "performance status", "terminal secretions", "uncontrolled",
         "work of breathing", "accessory muscles", "rebound", "murphy'?s", "hernia", "irreducible", "bowel sounds",
         "ctg", "decelerations", "fundal", "noradrenaline", "norad", "vasopressors?", "inotropes?", "map", "fio2",
-        "high flow", "hfnc", "niv", "bipap", "sedation score", "suitable", "eligible", "meets criteria"], 2],
+        "high flow", "hfnc", "niv", "bipap", "sedation score", "suitable", "eligible", "meets criteria", "pneumothorax", "necrotic", "ulcers?", "crepitus", "passive stretch",
+        "out of proportion", "blue toes", "cyanos\\w*", "emboli\\w*", "papillary muscle", "rupture[d]?", "rigid(ity)?",
+        "claudication", "weakness", "fournier'?s", "gangrene", "necrotising fasciitis", "blush", "active bleed\\w*",
+        "carbapenemase", "cpe", "klebsiella", "pseudomonas", "rhabdo\\w*"], 2],
       // Tests, scores and results (2)
       [["glasgow[- ]blatchford", "blatchford", "curb[- ]?65", "wells", "chads\\w*", "nihss", "qsofa", "mmse",
         "moca", "4at", "abi", "tbsa", "bsa", "tryptase", "ig[gaem]", "complement", "ana", "anca", "dsdna",
@@ -142,13 +147,17 @@
     (VOCAB[k] || []).forEach(function (group) { RULES[k].push([vocab(group[0]), group[1], group[2]]); });
   });
   // A test name followed by a number ("Hb 72", "neutrophils 0.3", "MAP of 55") is a result.
-  RULES.a.push([/\b(hb|wcc|plt|platelets|neutrophils|crp|k|na|potassium|sodium|creat\w*|egfr|urea|lactate|trop\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|rr|sats?|spo2|temp|gcs|ews|nihss|ecog)\b(?: (?:count|level|of|is|was|at|now|has|on|risen|dropped|fallen|down|up|from|low|high))*\s*(?:to )?\d/, 2]);
+  var LAB = "(?:hb|wcc|plt|platelets?|neutrophils|crp|k|na|potassium|sodium|creat\\w*|egfr|urea|lactate|trop\\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|blood pressure|rr|sats?|spo2|temp|fever|gcs|ews|nihss|ecog|salicylate(?: level)?|paracetamol(?: level)?|osmolality|ammonia)";
+  var LAB_NUM = LAB + "(?: (?:count|level|of|is|was|at|now|has|on|risen|rise[ns]?|dropped|drops?|fallen|falls?|down|up|from|low|high))*\\s*(?:to )?\\d";
+  RULES.a.push([new RegExp("\\b" + LAB_NUM), 2]);
   // Doses and sizes are findings ("900 ml on bladder scan", "6 mm stone").
   RULES.a.push([/\b\d+(\.\d+)? ?(mg|mcg|ml|mm|cm|mmhg|litres?|l)(?![a-z])|\b\d+(\.\d+)? ?%/, 1]);
 
   // Asking for something (advice, review, an opinion, to take over...) always goes to
   // Recommendation, even if the sentence also has findings or history in it.
-  var ASK = "(?:could you|can you|would you|will you|could i|can i|could we|can we|should we|should i|do you think|what would you|"
+  var ASK = "(?:(?:could|can|would|will) (?:\\w+ ){0,2}(?:see|review|come|accept|take|assess|advise|scope|embolise|aspirate)|"
+    + "(?:we|i) need (?:approval|your|you|an? (?:review|opinion|consult))|is (?:he|she|they|it) (?:suitable|appropriate|ok|okay|safe|eligible)|"
+    + "would (?:he|she|they) be suitable|are you happy|could you|can you|would you|will you|could i|can i|could we|can we|should we|should i|do you think|what would you|"
     + "would (?:you|it) be|is it (?:ok|okay|reasonable|safe)|i'?d like|i would like|we'?d like|we would like|would like (?:your|some|advice|a|an|to ask)|i'?d be grateful|i would be grateful|"
     + "(?:i|we) would appreciate|(?:i|we)'?d appreciate|i was hoping|i'?m hoping|hoping for|wondering (?:if|whether)|requesting|i need your|"
     + "please could|please can|please (?:review|see|advise|accept|come)|any advice|advice (?:on|re|regarding|about|for)|"
@@ -163,7 +172,8 @@
     ASK_SPLIT.lastIndex = 0;
     while ((m = ASK_SPLIT.exec(part))) {
       var cut = m.index + m[0].length;
-      if (m.index > 0 && part.slice(last, m.index).trim().split(/\s+/).length >= 2) {
+      var left = part.slice(last, m.index);
+      if (m.index > 0 && left.trim().split(/\s+/).length >= 2 && !ASK_RE.test(left)) {
         out.push(part.slice(last, m.index + (m[1].indexOf(",") !== -1 ? 1 : 0)).trim());
         last = cut;
       }
@@ -181,24 +191,38 @@
     "they are on", "on exam", "on examination", "o/e", "obs", "observations", "vitals", "bloods",
     "ecg", "ct", "cxr", "x-ray", "imaging", "temp", "temperature", "i think", "i'm worried", "worried",
     "i'm concerned", "concerned", "likely", "impression", "could you", "would you", "can you",
-    "please", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
+    "please could", "please can", "please review", "please see", "please come", "please advise", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
     "ceased", "withheld", "given", "allergic", "allergies", "plan", "i'd be grateful", "would you be able",
     "would like", "any advice", "advice", "i was hoping", "wondering", "should we", "do you think", "is it ok",
     "could i", "can i", "happy for you", "take over", "what would you", "calling about", "calling regarding",
-    "i'm calling", "lmp", "last menstrual", "previous", "she is", "he is", "she's", "he's"];
+    "i'm calling", "lmp", "last menstrual", "previous", "she is", "he is", "she's", "he's", "she now", "he now", "she has", "he has", "she was", "he was",
+    "urine output", "echo", "afebrile", "lives", "is he", "is she", "goals of care", "organism", "failed", "we need",
+    "concerned", "i'm concerned", "blood pressure", "bp", "blood film", "could we", "can we", "motorbike", "pedestrian", "mva", "mvc"];
+  // Cues written as patterns: an age ("45 year old"), a gestation ("32 weeks"), a test and its number ("lactate 6.2").
+  var CUE_PATTERNS = ["\\d+ (?:year|yr|yo|weeks?\\b(?! ago))", "(?:could|can|would) (?:\\w+ ){0,2}(?:see|review|come|accept|take|assess|advise)"];
   // Not after "no / nil / any ...": "no allergies" stays together.
-  var CUE_RE = new RegExp("(?<!\\b(?:no|nil|any|known|of|the|his|her|a|an|i'?m|i am|am|was|we'?re|are))\\s+(?=(" + CUES.map(function (c) {
-    return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-  }).join("|") + ")(?![a-z]))", "gi");
+  // Not after "no / nil / any ...": "no allergies" stays together; nor after a word that needs the next one.
+  // Numbers (ages, gestations, results) only wait for a few short words: "review her 32 weeks pregnant" splits.
+  var CUE_RE = new RegExp("(?<!\\b(?:no|any|known|of|the|his|her|a|an|i'?m|i am|am|was|we'?re|are|who|which|that|to|get|got|"
+    + "have|has|need|needs|want|wants|like|for|be|happy|some|your|you|me|us|with|in|after|before|than|is))\\s+(?=(?:"
+    + CUES.map(function (c) {
+      return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    }).concat(CUE_PATTERNS.slice(1)).join("|") + ")(?![a-z]))"
+    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|aged?))\\s+(?=(?:" + CUE_PATTERNS[0] + "))"
+    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|his|her|their|my|repeat|serum|urine))\\s+(?=(?:" + LAB_NUM + "))", "gi");
   var LONG_RUN = 14;   // words without a full stop before we split at cues
 
   var DANGLING = /\b(and|so|but|then|or|like|for|your|some|any|would|need|needs|want|wants|on|to|of|the|a|an|with|about|is|was)$/i;
 
   function splitRunOn(part) {
     if (part.split(/\s+/).length < LONG_RUN) return [part];
-    var pieces = part.split(CUE_RE).filter(function (x, i) {
-      return i % 2 === 0;   // split() also returns the captured cue words; drop them (they stay in the text)
-    });
+    var pieces = [], last = 0, m;
+    CUE_RE.lastIndex = 0;
+    while ((m = CUE_RE.exec(part))) {
+      if (m.index > last) { pieces.push(part.slice(last, m.index)); last = m.index + m[0].length; }
+      if (m[0].length === 0) CUE_RE.lastIndex++;
+    }
+    pieces.push(part.slice(last));
     // A piece ending in "and / so / but" hands that word to the next piece; a piece that
     // can't stand alone ("would like", "advice for") is joined back onto the next one.
     var out = [];
@@ -258,7 +282,7 @@
     // Pieces split out of a sentence or dictation get a capital and a full stop so the box reads as sentences.
     KEYS.forEach(function (k) {
       res[k] = out[k].map(function (x) {
-        x = x.charAt(0).toUpperCase() + x.slice(1);
+        if (!/^.[A-Z]/.test(x)) x = x.charAt(0).toUpperCase() + x.slice(1);   // leave "pH", "eGFR" as typed
         if (/[.!?;:]$/.test(x)) return x;
         return x.replace(/,$/, "") + ".";
       }).join(" ");

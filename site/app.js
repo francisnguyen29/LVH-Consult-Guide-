@@ -998,6 +998,15 @@
       var miss = all.trim() ? ISBAR.missing(hintItems, all).filter(function (t) { return done.indexOf(t) === -1; }) : [];
       var wasOpen = gaps.querySelector("details[open]") !== null;
       gaps.textContent = "";
+      // Once something is written, name the ISBAR boxes still empty (a forgotten ask is the usual one).
+      var EMPTY_HINT = { i: "Introduction (who you are)", s: "Situation (what is happening now)", b: "Background (relevant history)",
+        a: "Assessment (findings and what you think)", r: "Recommendation (what you want from them)" };
+      var emptyBoxes = ["i", "s", "b", "a", "r"].filter(function (k) { return !fields[k].value.trim(); });
+      if (emptyBoxes.length === 5) emptyBoxes = [];   // nothing sorted yet
+      if (emptyBoxes.length) {
+        add(gaps, h("p", { class: "small call-empty" }, h("strong", null, "Still empty: "),
+          emptyBoxes.map(function (k) { return EMPTY_HINT[k]; }).join(", ") + "."));
+      }
       if (miss.length) {
         add(gaps, h("details", { class: "call-missing", open: wasOpen || null },
           h("summary", null, s.name + " also asks for (" + miss.length + " not mentioned or ticked yet)"),

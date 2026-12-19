@@ -189,3 +189,15 @@ test("full made-up consults (ortho, rheum, O&G), typed and dictated, land in the
     assert.ok(!/\bor\.|\bno\./i.test(Object.values(r).join(" ")), "no stray 'or.' / 'no.'");
   }
 });
+
+test("rare consults for every specialty (in order, jumbled, missing parts) sort sensibly", () => {
+  const wrong = [];
+  for (const [name, kind, story, want, empty] of require("./isbar_rare.js")) {
+    const r = ISBAR.sort(ISBAR.clean(story));
+    for (const [k, words] of Object.entries(want)) {
+      for (const w of words) if (!r[k].toLowerCase().includes(w.toLowerCase())) wrong.push(`${name} (${kind}): ${k} lacks "${w}"`);
+    }
+    for (const k of empty) if (r[k]) wrong.push(`${name} (${kind}): ${k} should be empty`);
+  }
+  assert.deepStrictEqual(wrong, []);
+});
