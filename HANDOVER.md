@@ -30,7 +30,8 @@ It can only read, and only the one file you share with it.
 1. Open the file in Google Drive.
 2. Click **Share**.
 3. Paste the robot's email address. It looks like
-   `consult-guide-sync@<project>.iam.gserviceaccount.com`, and Francis will send it to you.
+   `consult-guide-sync@<project>.iam.gserviceaccount.com`. You can always find it in the Word file's
+   **Share** list (the address ending in `iam.gserviceaccount.com`).
 4. Choose **Viewer**, untick "Notify people", and click **Share**.
 
 The file stays private. Nobody else gets access.

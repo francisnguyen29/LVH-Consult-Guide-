@@ -531,7 +531,7 @@
   }
   /* ---------- call builder notes (this phone only, deleted after 12 hours) ---------- */
   var CALLS_KEY = "lvh-calls", CALL_TTL_MS = 12 * 36e5;
-  var CALL_FIELDS = ["story", "i", "s", "b", "a", "r"];
+  var CALL_FIELDS = ["q", "story", "i", "s", "b", "a", "r"];
   function readCalls() {
     var all;
     try { all = JSON.parse(localStorage.getItem(CALLS_KEY) || "{}"); } catch (e) { all = {}; }
@@ -906,6 +906,24 @@
         ta);
     }
 
+    // "Your question in one sentence" first, with the guide's own wording (verbatim) as the model.
+    var defineItems = byKind(s, "define").reduce(function (all, sec) { return all.concat(sec.items); }, []);
+    function questionBox() {
+      var box = area("q", "Your question in one sentence", defineItems.length
+        ? ["The guide suggests: ", defineItems.map(function (t, i) { return [i ? " / " : "", richText(t)]; })]
+        : "What you need from them, said up front.", 3,
+        "e.g. Review of a 72 yo man with suspected NSTEMI for advice on management.");
+      if (defineItems.length) {
+        add(box, h("div", { class: "call-actions" }, h("button", { type: "button", class: "call-btn", onclick: function () {
+          if (fields.q.value.trim() && !window.confirm("Replace your question with the guide's wording?")) return;
+          fields.q.value = defineItems.join(" ");
+          changed();
+          fields.q.focus();
+        } }, "Start from the guide's wording")));
+      }
+      return box;
+    }
+
     var script = h("div", { class: "call-script", "aria-live": "polite" });
     var gaps = h("div", { class: "call-gaps" });
     var copyLabel = h("span", null, "Copy script");
@@ -917,8 +935,10 @@
       CALL_FIELDS.forEach(function (k) { v[k] = fields[k].value; });
       return v;
     }
+    // The question leads the script; then ISBAR.
+    var PARTS = [["q", "My question"]].concat(BOXES);
     function scriptText() {
-      return BOXES.map(function (b) {
+      return PARTS.map(function (b) {
         var t = fields[b[0]].value.trim();
         return t ? b[1] + ": " + t : null;
       }).filter(Boolean).join("\n\n");
@@ -927,7 +947,7 @@
       var text = scriptText();
       script.textContent = "";
       if (text) {
-        BOXES.forEach(function (b) {
+        PARTS.forEach(function (b) {
           var t = fields[b[0]].value.trim();
           if (t) add(script, h("p", null, h("strong", null, b[1] + ": "), t));
         });
@@ -984,8 +1004,9 @@
     var card = h("details", { class: "card call", open: CALL_FIELDS.some(function (k) { return (saved[k] || "").trim(); }) || null },
       h("summary", null, h("h2", { id: "call-h" }, "Prepare your call (ISBAR)"), icon("chevron", 18)),
       h("div", null,
-        h("p", { class: "note mt4" }, "Type or dictate (tap the mic on your keyboard) the story in any order, then sort it into ISBAR and tidy it up. "
+        h("p", { class: "note mt4" }, "Start with your question in one sentence. Then type or dictate (tap the mic on your keyboard) the story in any order, sort it into ISBAR and tidy it up. "
           + "It stays on this phone: nothing is sent anywhere, and it is deleted 12 hours after your last edit. Leave out names, MRN and date of birth."),
+        questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
         h("div", { class: "call-actions" }, sortBtn),
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
