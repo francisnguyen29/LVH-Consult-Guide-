@@ -54,7 +54,7 @@ test("dictation without full stops is split and sorted", () => {
   assert.match(r.b, /CKD/);
   assert.match(r.a, /eosinophils/);
   assert.match(r.a, /DRESS/);
-  assert.match(r.r, /^Could you advise on steroids\.$/);
+  assert.match(r.r, /^Could you advise on steroids\?$/);
 });
 
 test("splitting keeps every word in order", () => {
@@ -141,10 +141,10 @@ test("any mention of advice goes to Recommendation", () => {
 
 test("a finding and a request in one sentence are split", () => {
   const cases = [
-    ["I'm worried about DRESS and would like advice on steroids.", "a", "I'm worried about DRESS.", "And would like advice on steroids."],
+    ["I'm worried about DRESS and would like advice on steroids.", "a", "I'm worried about DRESS.", "Would like advice on steroids."],
     ["Her Hb is 72, could you review her today?", "a", "Her Hb is 72.", "Could you review her today?"],
     ["He's on apixaban, can you advise when to restart it?", "b", "He's on apixaban.", "Can you advise when to restart it?"],
-    ["Hi, I'm Alex the PGY2, could you help me with a patient?", "i", "Hi, I'm Alex the PGY2.", "Could you help me with a patient?"],
+    ["Hi, I'm Alex the PGY2, could you help me with a patient?", "i", "Hi, I'm Alex, the PGY2.", "Could you help me with a patient?"],
   ];
   for (const [t, k, first, ask] of cases) {
     const r = copy(ISBAR.sort(t));
@@ -187,7 +187,7 @@ test("full made-up consults (ortho, rheum, O&G), typed and dictated, land in the
   ];
   for (const [story, want] of cases) {
     const r = ISBAR.sort(ISBAR.clean(story));
-    for (const k of Object.keys(want)) assert.ok(r[k].includes(want[k]), `${k} should include "${want[k]}": ${JSON.stringify(r)}`);
+    for (const k of Object.keys(want)) assert.ok(r[k].toLowerCase().includes(want[k].toLowerCase()), `${k} should include "${want[k]}": ${JSON.stringify(r)}`);
     assert.ok(!/\bor\.|\bno\./i.test(Object.values(r).join(" ")), "no stray 'or.' / 'no.'");
   }
 });
@@ -232,4 +232,24 @@ test("spelling: correct text, names, places and shorthand are left alone", () =>
     "with the stone size depression in could psych see him embolise him",
   ];
   for (const t of texts) assert.strictEqual(JSON.stringify(ISBAR.spell(t).fixes), "[]", t);
+});
+
+test("boxes read as sentences: capitals, commas, question marks, no leading 'and'", () => {
+  const r = copy(ISBAR.sort(ISBAR.clean("hi it's priya the ed rmo calling about a 34 year old woman 2 weeks postpartum with new chest pain background ckd and af ecg shows st depression in v2 to v4 crp 140 potassium 2.9 hb 98 egfr 40 i think this is scad could you review her")));
+  assert.strictEqual(r.i, "Hi, it's Priya, the ED RMO.");
+  assert.match(r.s, /^Calling about a 34 year old woman, 2 weeks postpartum with new chest pain\.$/);
+  assert.match(r.b, /CKD and AF/);
+  assert.match(r.a, /ECG shows ST depression in V2 to V4/);
+  assert.match(r.a, /CRP 140, potassium 2\.9, Hb 98, eGFR 40/);
+  assert.match(r.a, /I think this is scad\.$/);
+  assert.strictEqual(r.r, "Could you review her?");
+  // typed text with its own punctuation is left as written
+  const typed = "Hi, I'm Alex, the PGY2 covering 6C tonight. He has a background of IHD with a stent in 2019, T2DM and CKD.";
+  const t = copy(ISBAR.sort(typed));
+  assert.strictEqual(t.i, "Hi, I'm Alex, the PGY2 covering 6C tonight.");
+  assert.strictEqual(t.b, "He has a background of IHD with a stent in 2019, T2DM and CKD.");
+  // never "And, ..." or "On, exam"
+  for (const v of Object.values(copy(ISBAR.sort("on exam right leg shortened and externally rotated neurovascularly intact and would like advice on analgesia")))) {
+    assert.ok(!/^(On|And), /.test(v), v);
+  }
 });

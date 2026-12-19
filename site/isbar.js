@@ -147,8 +147,8 @@
     (VOCAB[k] || []).forEach(function (group) { RULES[k].push([vocab(group[0]), group[1], group[2]]); });
   });
   // A test name followed by a number ("Hb 72", "neutrophils 0.3", "MAP of 55") is a result.
-  var LAB = "(?:hb|wcc|plt|platelets?|neutrophils|crp|k|na|potassium|sodium|creat\\w*|egfr|urea|lactate|trop\\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|blood pressure|rr|sats?|spo2|temp|fever|gcs|ews|nihss|ecog|salicylate(?: level)?|paracetamol(?: level)?|osmolality|ammonia)";
-  var LAB_NUM = LAB + "(?: (?:count|level|of|is|was|at|now|has|on|risen|rise[ns]?|dropped|drops?|fallen|falls?|down|up|from|low|high))*\\s*(?:to )?\\d";
+  var LAB = "(?:hb|haemoglobin|white cell count|wcc|plt|platelets?|neutrophils|crp|k|na|potassium|sodium|creat\\w*|egfr|urea|lactate|trop\\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|ldh|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|blood pressure|rr|sats?|spo2|temp|fever|gcs|ews|nihss|ecog|salicylate(?: level)?|paracetamol(?: level)?|osmolality|ammonia)";
+  var LAB_NUM = LAB + "(?: (?:count|level|of|is|was|are|were|at|now|has|on|risen|rise[ns]?|dropped|drops?|fallen|falls?|down|up|from|low|high))*\\s*(?:to )?\\d";
   RULES.a.push([new RegExp("\\b" + LAB_NUM), 2]);
   // Doses and sizes are findings ("900 ml on bladder scan", "6 mm stone").
   RULES.a.push([/\b\d+(\.\d+)? ?(mg|mcg|ml|mm|cm|mmhg|litres?|l)(?![a-z])|\b\d+(\.\d+)? ?%/, 1]);
@@ -238,18 +238,6 @@
     return out;
   }
 
-  function sentences(text) {
-    var out = [];
-    String(text || "")
-      .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-      .forEach(function (x) {
-        splitRunOn(x.trim()).forEach(function (y) {
-          splitAsk(y.trim()).forEach(function (z) { if (z.trim()) out.push(z.trim()); });
-        });
-      });
-    return out;
-  }
-
   function score(sentence) {
     var low = sentence.toLowerCase(), out = {};
     KEYS.forEach(function (k) {
@@ -271,24 +259,107 @@
     return best;
   }
 
+  // pieces(text) -> [{ t, cut }]: cut = this piece was split out of a longer run by us (a cue word,
+  // an ask), not ended by the user's own full stop or new line. Cut pieces can be re-joined with commas.
+  function pieces(text) {
+    var out = [];
+    String(text || "")
+      .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
+      .forEach(function (x) {
+        var first = true;
+        splitRunOn(x.trim()).forEach(function (y) {
+          splitAsk(y.trim()).forEach(function (z) {
+            if (z.trim()) { out.push({ t: z.trim(), cut: !first }); first = false; }
+          });
+        });
+      });
+    return out;
+  }
+  function sentences(text) { return pieces(text).map(function (p) { return p.t; }); }
+
+  // ---- Tidy: make each box read as plain sentences. Only the user's own text; words are never
+  // reworded, only capitals, commas and full stops change (and a leading "and / so" is dropped).
+  var CAPS = ("ed icu hdu asu rmo jmo hmo gp ckd eskd copd osa af svt vt vf ihd ccf chf htn t1dm t2dm dka hhs aki uti cva tia "
+    + "pci cabg avr mvr tavi icd ppm dvt pe aaa evar orif thr tkr turp lscs stemi nstemi acs lbbb rbbb ecg ews gcs bp hr rr "
+    + "cxr ct cta ctpa ctb mri mra mrcp ercp ogd wcc crp inr aptt plt fbc euc lft lfts cmp vbg abg bsl bgl ldh esr ck tsh alt "
+    + "ast alp ggt bnp csf lp eeg ecog nihss mrsa vre cpe esbl hiv hcv hbv nfr acd nkda nbm idc picc ngt cvc pca niv hfnc ivc "
+    + "svc ctg iup lmp pv pr iv sc po prn bd tds qid ent ir hith ipu met ttp hus dic itp nms rcvs agep sjs luq ruq llq rlq lif "
+    + "rif lam sle ra jvp rv lv ef nstemi uo ac ivdu etoh adls adl rach ndis").split(" ");
+  var CAPS_MAP = { egfr: "eGFR", hb: "Hb", hba1c: "HbA1c", hcg: "hCG", bhcg: "βhCG", spo2: "SpO2", fio2: "FiO2", pco2: "pCO2",
+    po2: "pO2", hco3: "HCO3", pgy: "PGY", na: "Na", mg: "mg", ml: "mL", i: "I", "i'm": "I'm", "i've": "I've", "i'd": "I'd", "i'll": "I'll" };
+  CAPS.forEach(function (w) { CAPS_MAP[w] = w.toUpperCase(); });
+  function fixCase(x) {
+    x = x.replace(/\b[a-z][a-z0-9']*\b/gi, function (w) {
+      var low = w.toLowerCase();
+      if (low === "ph" ) return w;
+      if (CAPS_MAP[low] && (w === low || w === w.toUpperCase())) return CAPS_MAP[low];
+      if (/^pgy\d$/.test(low)) return low.toUpperCase();
+      if (/^v[1-6]$/.test(low)) return low.toUpperCase();
+      if (/^g\d+p\d+$/.test(low)) return low.toUpperCase();
+      return w;
+    });
+    return x.replace(/\bph(?= ?\d)/gi, "pH").replace(/\bst(?= (?:elevation|depression|segment|changes))/gi, "ST")
+      .replace(/\bt(?= waves?\b| wave inversion)/gi, "T");
+  }
+  // "hi it's priya the ed rmo" -> "Hi, it's Priya, the ED RMO"
+  function tidyIntro(x) {
+    x = x.replace(/^(hi|hello|hey|good (?:morning|afternoon|evening))\b,?\s*/i, function (m, g) {
+      return g.charAt(0).toUpperCase() + g.slice(1).toLowerCase() + ", ";
+    });
+    return x.replace(/\b(it'?s|it is|this is|i'?m|i am|my name is|name'?s)\s+([a-z][a-z'-]+)\b(,?)(\s+(?:the|a|an|from|one of)\b)?/i,
+      function (m, lead, name, comma, after) {
+        if (/^(the|a|an|from|calling|on|one|just|covering|ringing|phoning)$/i.test(name)) return m;
+        return lead + " " + name.charAt(0).toUpperCase() + name.slice(1) + (after ? "," + after : comma);
+      });
+  }
+  // Inside a long piece with no punctuation, put a comma where a new part starts ("... thighs, calcium ...").
+  var INNER = new RegExp("(?<=[a-z0-9%])\\s+(?=(?:he|she|they)(?:'s| is| was| has| had| can'?t| cannot| looks| now| received| got| also)\\b)", "gi");
+  function commas(x) {
+    if (/[,;:]/.test(x) || x.split(/\s+/).length < 6) return x;
+    x = x.replace(INNER, ", ");
+    CUE_RE.lastIndex = 0;
+    return x.replace(CUE_RE, function (m, off) {
+      var before = x.slice(0, off);
+      return before.split(/\s+/).length >= 2 && !/[,.]$/.test(before) && !DANGLING.test(before) ? ", " : m;
+    });
+  }
+  var NEW_SENTENCE = /^(\d+ ?(?:year|yr|yo)|worried|concerned|likely|impression|ddx|plan|exam|i|i'm|i've|i'd|i think|we|we'd|he|she|they|he's|she's|it's|could|can|would|will|please|background|on exam|o\/e|obs|bloods|imaging|ct|echo|x-?ray|known|my|our|there)\b/i;
+  var QUESTION = /^((could|can|would|will|should|shall) (you|we|i|someone|somebody|they|he|she|it|\w+ (see|review|come|accept|take|assess|advise))|(is|are|do|does|did) (you|we|it|he|she|they|this|that|there)|what|how|when|where|who|which|any chance)\b/i;
+  function tidyBox(list, k) {
+    var out = "", prevIdx = -2;
+    list.forEach(function (p) {
+      var x = commas(fixCase(p.t.trim()));
+      if (k === "i") x = tidyIntro(x);
+      x = x.replace(/^(?:and|so|but|then)\s+(?=\S)/i, "");   // a piece cut before "and ..." starts cleanly
+      var join = out && p.cut && p.idx === prevIdx + 1 && !NEW_SENTENCE.test(x) && !/[!?]$/.test(out)
+        && (out.split(/\s+/).length + x.split(/\s+/).length) <= 30;
+      if (join) {
+        out = out.replace(/[.,]$/, "") + ", " + x.replace(/[.]$/, "");
+      } else {
+        if (out && !/[.!?]$/.test(out)) out = out.replace(/,$/, "") + (k === "r" && QUESTION.test(lastStart(out)) ? "?" : ".");
+        if (!/^.[A-Z]/.test(x)) x = x.charAt(0).toUpperCase() + x.slice(1);   // leave "pH", "eGFR" as they are
+        out += (out ? " " : "") + x;
+      }
+      prevIdx = p.idx;
+    });
+    if (out && !/[.!?;:]$/.test(out)) out = out.replace(/,$/, "") + (k === "r" && QUESTION.test(lastStart(out)) ? "?" : ".");
+    return out;
+  }
+  function lastStart(out) { var m = out.match(/(?:^|[.!?]\s+)([^.!?]*)$/); return m ? m[1] : out; }
+
   function sort(story) {
     var out = { i: [], s: [], b: [], a: [], r: [] }, prev = null;
-    sentences(story).forEach(function (sen) {
-      var k = classify(sen, prev);
-      out[k].push(sen);
+    pieces(story).forEach(function (p, idx) {
+      var k = classify(p.t, prev);
+      p.idx = idx;
+      out[k].push(p);
       prev = k;
     });
     var res = {};
-    // Pieces split out of a sentence or dictation get a capital and a full stop so the box reads as sentences.
-    KEYS.forEach(function (k) {
-      res[k] = out[k].map(function (x) {
-        if (!/^.[A-Z]/.test(x)) x = x.charAt(0).toUpperCase() + x.slice(1);   // leave "pH", "eGFR" as typed
-        if (/[.!?;:]$/.test(x)) return x;
-        return x.replace(/,$/, "") + ".";
-      }).join(" ");
-    });
+    KEYS.forEach(function (k) { res[k] = tidyBox(out[k], k); });
     return res;
   }
+
 
   // ---- Spelling fixer for dictated text (on the phone, no network) -------------------------------
   // The phone's speech engine can't be taught medical words, so it writes near misses ("apixiban"),
