@@ -237,7 +237,7 @@ test("spelling: correct text, names, places and shorthand are left alone", () =>
 test("boxes read as sentences: capitals, commas, question marks, no leading 'and'", () => {
   const r = copy(ISBAR.sort(ISBAR.clean("hi it's priya the ed rmo calling about a 34 year old woman 2 weeks postpartum with new chest pain background ckd and af ecg shows st depression in v2 to v4 crp 140 potassium 2.9 hb 98 egfr 40 i think this is scad could you review her")));
   assert.strictEqual(r.i, "Hi, it's Priya, the ED RMO.");
-  assert.match(r.s, /^Calling about a 34 year old woman, 2 weeks postpartum with new chest pain\.$/);
+  assert.match(r.s, /^Calling about a 34 year old woman,? 2 weeks postpartum with new chest pain\.$/);
   assert.match(r.b, /CKD and AF/);
   assert.match(r.a, /ECG shows ST depression in V2 to V4/);
   assert.match(r.a, /CRP 140, potassium 2\.9, Hb 98, eGFR 40/);
@@ -273,4 +273,20 @@ test("iPhone capitals without full stops start new parts; 'in situ'; 'Review for
   assert.match(r.b, /10 cigarettes a day for the last 20 years\./);
   assert.strictEqual(r.a, "On examination, her leg is internally rotated and straightened and shortened. Neurovascularly intact.");
   assert.strictEqual(r.r, "Review for reduction.");
+});
+
+test("iPhone dictation: stray capitals, results after 'shows', medicines in Background, sound-alike drugs", () => {
+  const go = (t) => copy(ISBAR.sort(ISBAR.spell(ISBAR.clean(t)).text));
+  let r = go("Hi it's Sam the ED registrar I'm calling about a 72-year-old man in bed 12 With chest pain since this morning He has a background of IHD and diabetes He is on aspirin and Metformin On examination he is sweaty HR 110 BP 90 on 60 Troponin is 450 Could you please come and review him urgently");
+  assert.match(r.s, /bed 12 with chest pain/);
+  assert.strictEqual(r.b, "He has a background of IHD and diabetes. He is on aspirin and metformin.");
+  assert.match(r.a, /^On examination, he is sweaty/);
+  r = go("58-year-old male with a bloody nose for 2 hours He's on a pick sabin for AF We have tried pressure Can you see him in ED");
+  assert.strictEqual(r.b, "He's on apixaban for AF. We have tried pressure.");
+  r = go("Calling about a 30-year-old woman 8 weeks pregnant With PV bleeding Her beta HCG is 1500 Ultrasound shows no intrauterine pregnancy Can you review her please");
+  assert.match(r.s, /woman 8 weeks pregnant with PV bleeding/);
+  assert.match(r.a, /Her beta hCG is 1500, ultrasound shows no intrauterine pregnancy/);
+  r = go("Patient is an 80-year-old lady With confusion She has dementia at baseline Sodium is 118 She is on hydrochlorothiazide I was hoping for advice");
+  assert.strictEqual(r.b, "She has dementia at baseline. She is on hydrochlorothiazide.");
+  assert.strictEqual(r.a, "Sodium is 118.");
 });

@@ -151,6 +151,10 @@
   var LAB = "(?:hb|haemoglobin|white cell count|wcc|plt|platelets?|neutrophils|crp|k|na|potassium|sodium|creat\\w*|egfr|urea|lactate|trop\\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|ldh|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|blood pressure|rr|sats?|spo2|temp|fever|gcs|ews|nihss|ecog|salicylate(?: level)?|paracetamol(?: level)?|osmolality|ammonia)";
   var LAB_NUM = LAB + "(?: (?:count|level|of|is|was|are|were|at|now|has|on|risen|rise[ns]?|dropped|drops?|fallen|falls?|down|up|from|low|high))*\\s*(?:to )?\\d";
   RULES.a.push([new RegExp("\\b" + LAB_NUM), 2]);
+  // "She is on hydrochlorothiazide": a medicine she takes.
+  RULES.b.push([/\b(?:she|he|they|patient|pt)(?: is|'s| are|'re| was) (?:on|taking|started on)\b(?! (?:exam|examination|the ward|ward|bed|room|\d|arrival|review|call|oxygen|o2|\d+ ?l|nor(?:ad\w*)?|adrenaline|inotropes?|pressors?|vasopressors?|metaraminol|dobutamine|milrinone|vasopressin|niv|bipap|cpap|high flow|hfnc|an? \w+ infusion|\w+ infusion))/, 3]);
+  // "CT shows ...", "ultrasound showed ...": a result.
+  RULES.a.push([/\b(ct|cta|ctpa|ctb|cxr|x-?ray|xr|ultrasound|us|mri|echo|ecg|scan|imaging|bloods|doppler|angiogram|scope|endoscopy|colonoscopy) (shows?|showed|showing|revealed|reveals|demonstrated|demonstrates?|confirmed|confirms|found)\b/, 3]);
   // Doses and sizes are findings ("900 ml on bladder scan", "6 mm stone").
   RULES.a.push([/\b\d+(\.\d+)? ?(mg|mcg|ml|mm|cm|mmhg|litres?|l)(?![a-z])|\b\d+(\.\d+)? ?%/, 1]);
 
@@ -212,8 +216,8 @@
     + CUES.map(function (c) {
       return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     }).concat(CUE_PATTERNS.slice(1)).join("|") + ")(?![a-z]))"
-    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|aged?|last|past|over|for|smokes|smoked|smoking|about|around|approximately|approx|only|than|nearly|almost))\\s+(?=(?:" + CUE_PATTERNS[0] + "))"
-    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|his|her|their|my|repeat|serum|urine))\\s+(?=(?:" + LAB_NUM + "))", "gi");
+    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|aged?|last|past|over|for|smokes|smoked|smoking|about|around|approximately|approx|only|than|nearly|almost|woman|lady|female|girl|primip|multip|g\\dp\\d))\\s+(?=(?:" + CUE_PATTERNS[0] + "))"
+    + "|(?<!\\b(?:a|an|of|is|was|at|to|from|the|and|or|by|his|her|their|my|repeat|serum|urine|beta|b|quantitative))\\s+(?=(?:" + LAB_NUM + "))", "gi");
   var LONG_RUN = 14;   // words without a full stop before we split at cues
 
   var DANGLING = /\b(and|so|but|then|or|like|for|your|some|any|would|need|needs|want|wants|on|to|of|the|a|an|with|about|is|was)$/i;
@@ -273,12 +277,15 @@
   var STARTERS = ("she he they her his their on in no nil review please could can would we plan bloods obs exam examination "
     + "background history known today overnight yesterday there this also currently patient afebrile lives mobilises "
     + "independent smokes denies allergic given started imaging impression likely worried concerned neurovascularly neuro "
-    + "she's he's it's they're after since now then").split(" ");
+    + "she's he's it's they're after since now then ultrasound scan troponin trop lactate sodium potassium creatinine "
+    + "haemoglobin hemoglobin bloods urine temp temperature sats ecg ct cxr mri echo wcc crp inr lipase").split(" ");
   var STARTER_SET = Object.create(null);
   STARTERS.forEach(function (w) { STARTER_SET[w] = true; });
-  var IOS_CAP = new RegExp("(?<=[a-z0-9%)])\\s+(?=(?:" + STARTERS.map(function (w) {
+  var IOS_CAP = new RegExp("(?<=[A-Za-z0-9%)])(?<!\\b(?:[Aa]|[Aa]n|[Tt]he|[Oo]f|[Hh]is|[Hh]er|[Rr]epeat|[Aa]nd|[Oo]r|[Tt]o|Dr|Mr|Mrs|Ms))\\s+(?=(?:" + STARTERS.map(function (w) {
     return w.charAt(0).toUpperCase() + w.slice(1);
-  }).join("|") + ")(?![A-Za-z']))", "g");
+  }).join("|") + "|I (?:was hoping|would like|would appreciate|was wondering)|I'm (?:calling|hoping|wondering)|I'd (?:like|be grateful|appreciate))(?![A-Za-z']))", "g");
+  // An exam lead-in on its own ("On examination") belongs with what follows.
+  var LEAD_IN = /^(?:on )?(?:exam|examination)$|^o\/e$/i;
   function pieces(text) {
     var out = [];
     String(text || "")
@@ -297,6 +304,17 @@
         });
         });
       });
+    return mergeLeadIns(out);
+  }
+  function mergeLeadIns(out) {
+    for (var i = out.length - 2; i >= 0; i--) {
+      if (LEAD_IN.test(out[i].t.replace(/[.,:]$/, ""))) {
+        out[i].t = out[i].t.replace(/[.,:]$/, "") + ", " + out[i + 1].t.replace(/^([A-Z][a-z']*)\b/, function (w) {
+          return STARTER_SET[w.toLowerCase()] ? w.toLowerCase() : w;
+        });
+        out.splice(i + 1, 1);
+      }
+    }
     return out;
   }
   function sentences(text) { return pieces(text).map(function (p) { return p.t; }); }
@@ -312,10 +330,16 @@
   var CAPS_MAP = { egfr: "eGFR", hb: "Hb", hba1c: "HbA1c", hcg: "hCG", bhcg: "βhCG", spo2: "SpO2", fio2: "FiO2", pco2: "pCO2",
     po2: "pO2", hco3: "HCO3", pgy: "PGY", na: "Na", mg: "mg", ml: "mL", i: "I", "i'm": "I'm", "i've": "I've", "i'd": "I'd", "i'll": "I'll" };
   CAPS.forEach(function (w) { CAPS_MAP[w] = w.toUpperCase(); });
+  var FUNC = Object.create(null);
+  "with and for the a an of to in at from but or since who which that was is are were has had have on by".split(" ")
+    .forEach(function (w) { FUNC[w] = true; });
   function fixCase(x) {
-    x = x.replace(/\b[a-z][a-z0-9']*\b/gi, function (w) {
+    x = x.replace(/\b[a-z][a-z0-9']*\b/gi, function (w, off, all) {
       var low = w.toLowerCase();
       if (low === "ph" ) return w;
+      // A capital the phone added mid-sentence ("bed 12 With chest pain", "aspirin and Metformin").
+      if (off > 0 && /^[A-Z][a-z']+$/.test(w) && !/[.!?:]\s*$/.test(all.slice(0, off)) && low !== "i'm"
+        && (FUNC[low] || STARTER_SET[low] || MED[low])) return low;
       if (CAPS_MAP[low] && (w === low || w === w.toUpperCase())) return CAPS_MAP[low];
       if (/^pgy\d$/.test(low)) return low.toUpperCase();
       if (/^v[1-6]$/.test(low)) return low.toUpperCase();
@@ -400,6 +424,12 @@
     w = w.toLowerCase().replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/x/g, "ks").replace(/ck/g, "k")
       .replace(/c(?=[eiy])/g, "s").replace(/[cq]/g, "k").replace(/z/g, "s");
     return (w.charAt(0) + w.slice(1).replace(/[aeiouyhw]/g, "")).replace(/(.)\1+/g, "$1");
+  }
+  // Closer than skeleton: vowels kept as one sound ("a pick sabin" = "apixaban").
+  function sound(w) {
+    return w.toLowerCase().replace(/[^a-z]/g, "").replace(/ph/g, "f").replace(/ck/g, "k").replace(/x/g, "ks")
+      .replace(/c(?=[eiy])/g, "s").replace(/[cq]/g, "k").replace(/z/g, "s").replace(/(.)\1+/g, "$1")
+      .replace(/[aeiouy]+/g, "a");
   }
   function usVariants(w) {
     // haemoglobin -> hemoglobin, oedema -> edema, catheterise -> catheterize
@@ -501,7 +531,7 @@
         if (!gapOk || hasMed || joined.length < 7 || /[A-Z]{2}/.test(run.map(function (r) { return r.w; }).join(""))) continue;
         var cands = (SKEL[skeleton(joined)] || []).filter(function (c) {
           return c.word.charAt(0) === joined.charAt(0) && Math.abs(c.word.length - joined.length) <= 3
-            && distance(joined, c.word, 3) <= 3;
+            && (distance(joined, c.word, 3) <= 3 || sound(joined) === sound(c.word));
         });
         if (cands.length === 1) {
           var heard = text.slice(run[0].s, run[n - 1].e);
