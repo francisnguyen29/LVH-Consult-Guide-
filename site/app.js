@@ -566,12 +566,11 @@
     return null;
   }
   function freshness() {
-    var line = "Guide updated " + fmtDate(guide.source_modified) + " · checked " + fmtDate(guide.synced_at);
+    // The guide's date lives in the footer only; here just a "What changed" link when there is news.
     var items = changeItems();
-    if (!items) return h("p", { class: "fresh" }, line);
-    // Recent changes tucked behind a small link on the freshness line.
+    if (!items) return null;
     return h("details", { class: "fresh fresh-changes" },
-      h("summary", null, line + " · ", h("span", { class: "fresh-link" }, "What changed")),
+      h("summary", null, h("span", { class: "fresh-link" }, "What changed")),
       h("ul", { class: "bullets" }, items));
   }
   function changeItems() {
@@ -589,7 +588,7 @@
     var c = ch && ch.contacts.find(function (x) { return x.id === id; });
     if (!c) return null;
     return h("details", { class: "fresh fresh-changes change-note" },
-      h("summary", null, "Contacts updated " + fmtDate(ch.date) + " · ", h("span", { class: "fresh-link" }, "What changed")),
+      h("summary", null, "Contacts updated · ", h("span", { class: "fresh-link" }, "What changed")),
       h("div", null,
         c.added.length ? [h("p", { class: "subhead" }, "Now in the guide"), bullets(c.added)] : null,
         c.removed.length ? [h("p", { class: "subhead" }, "No longer in the guide"), h("ul", { class: "bullets was" },
@@ -905,7 +904,7 @@
         h("section", { class: "card prose" },
           h("h2", null, "How it updates"),
           h("p", { class: "mt8" }, "The guide’s author edits the original document. Each Monday morning this site copies the latest version, checks nothing is missing, and only then publishes it. Wording is reproduced from the guide, not rewritten."),
-          h("p", null, "Guide last updated " + fmtDate(guide.source_modified) + ". Last copied " + fmtDate(guide.synced_at) + "."),
+          h("p", null, "Last copied from the guide on " + fmtDate(guide.synced_at) + "."),
           h("p", null, "If you’ve added it to your home screen, it updates itself: new content and fixes appear the next time you open it. There’s no need to remove and re-add it."),
           h("p", null, "Numbers with a phone icon can be tapped to call: 04 hospital mobiles, and extensions starting with 8 (they dial (02) 873 + the extension). Pagers and speed dials can’t be dialled from a mobile."),
           h("p", null, "Wherever the guide says “Switch”, tap it to call the hospital switchboard. Outside a specialty’s listed hours, all weekend and on NSW public holidays, its after-hours contacts move to the top and are marked “Now” (Sydney time). Local arrangements can differ, so check the hours shown."),

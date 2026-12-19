@@ -127,7 +127,7 @@ python converter/guards.py /tmp/guide.json --previous data/guide.json
 
 ## Freshness, "What changed" and sync checks
 - The sync commits every week, even with no change ("Weekly check: no changes in the guide"), so
-  `synced_at` stays current. The home page shows "Guide updated … · checked …" and turns into a
+  `synced_at` stays current. The date is shown once, in the footer ("Guide last updated …"). The home page shows a
   red "may be out of date" warning when `synced_at` is older than `STALE_DAYS` (config.js, 10).
 - `summarise.py --write` adds a `changes` block to guide.json: per specialty, the contact lines
   added and removed. The app shows it for 14 days (home card + a note on the specialty page).
