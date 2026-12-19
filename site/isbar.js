@@ -26,7 +26,7 @@
     ],
     b: [
       [/\b(background|pmhx|pmh|phx|hx of|history of|known|k\/c|kc|ihd|ckd|copd|t2dm|t1dm|dm2|htn|af|chf|ccf|cabg|pci|stent|cva|tia|osa)\b/, 2],
-      [/\b(presented|admitted|admission|day \d+|days? ago|weeks? ago|months? ago|since|previous(ly)?|prior|recent(ly)?|post[- ]?op|surgery|operation|diagnosed|lives|independent|nursing home|rach|baseline|smoker|ex-?smoker|etoh|alcohol)\b/, 1],
+      [/\b(presented|admitted|admission|day \d+|days? ago|weeks? ago|months? ago|since|previous(ly)?|prior|recent(ly)?|post[- ]?op|surgery|operation|diagnosed|lives|independent|nursing home|rach|baseline|smoker|ex-?smoker|etoh|alcohol|known to|under (the )?\w+ team|came in with|brought in|s\/p|adls?)\b/, 1],
       [/\b(meds|medications?|takes|taking|regular|on (apixaban|rivaroxaban|dabigatran|warfarin|enoxaparin|heparin|aspirin|clopidogrel|ticagrelor|insulin|metformin|prednisone|methotrexate))\b/, 2],
       [/\b(allerg\w*|nkda)\b/, 2],
       [/\b(given|gave|received|started|commenced|treated with)\b/, 1],
@@ -37,7 +37,8 @@
       [/\b(hr|bp|rr|spo2|sats?|temp|gcs|bsl|ews|mews|afebrile|febrile|tachy\w*|brady\w*|hypotensive|hypertensive|hypoxic|hypoxaemic|between the flags)\b/, 2],
       [/\b(ecg|trop(onin)?s?|hb|haemoglobin|wcc|crp|lactate|k|na|egfr|creat(inine)?|urea|inr|aptt|plt|platelets|bloods?|fbc|euc|lfts?|cmp|lipase|vbg|abg|ph|pco2|bhcg|cultures?)\b/, 2],
       [/\b(ct|cta|ctpa|cxr|x-?ray|xr|ultrasound|mri|echo|tte|scan|imaging|showed|shows|reported)\b/, 1],
-      [/\b(tender|guarding|soft|creps|crackles|wheeze|oedema|pale|clammy|diaphoretic|confused|drowsy|alert|neuro|focal|weakness)\b/, 1],
+      [/\b(tender|guarding|soft|creps|crackles|wheeze|oedema|pale|clammy|diaphoretic|confused|drowsy|alert|neuro|focal|weakness|looks? (unwell|well|grey|septic)|in pain|pain score|distended|peritonitic|mottled|cool peripheries)\b/, 1],
+      [/\b(potassium|sodium|glucose|bgl|ketones|magnesium|phosphate|calcium|albumin|bilirubin|alt|ast|alp|ggt|d-?dimer|bnp|procalcitonin|urine output|uo|fluid balance|news|t waves?|st (elevation|depression)|qtc?|af with|sinus)\b/, 2],
       [/\b(i think|impression|concern(ed|ing)?|likely|suspect(ed)?|query|differential|ddx|worried|unstable|stable|deteriorat\w*)\b/, 2],
       [/\b\d{2,3}\/\d{2,3}\b|\b\d+(\.\d+)? ?(mmol|g\/l|mg\/l|umol|%|bpm)\b/, 2],
     ],
@@ -49,6 +50,33 @@
     ],
   };
 
+  // Asking for something (advice, review, an opinion, to take over...) always goes to
+  // Recommendation, even if the sentence also has findings or history in it.
+  var ASK = "(?:could you|can you|would you|will you|could i|can i|could we|can we|should we|should i|do you think|what would you|"
+    + "would (?:you|it) be|is it (?:ok|okay|reasonable|safe)|i'?d like|i would like|we'?d like|we would like|would like (?:your|some|advice|a|an|to ask)|i'?d be grateful|i would be grateful|"
+    + "(?:i|we) would appreciate|(?:i|we)'?d appreciate|i was hoping|i'?m hoping|hoping for|wondering (?:if|whether)|requesting|i need your|"
+    + "please could|please can|please (?:review|see|advise|accept|come)|any advice|advice (?:on|re|regarding|about|for)|"
+    + "(?:your|some|for) (?:advice|input|opinion|guidance|thoughts|review|help)|advice|advise[ds]?|advising|happy (?:for you|to accept|to take)|take over|come and see|come see)";
+  var ASK_RE = new RegExp("\\b" + ASK + "\\b", "i");
+  // Split a sentence before an ask that follows a comma or "and / so / but", so the findings
+  // stay where they belong: "Hb 72, could you review her?" -> "Hb 72," + "could you review her?"
+  var ASK_SPLIT = new RegExp("(,\\s*|\\s+(?=(?:and|so|but)\\s+" + ASK + "\\b))(?=(?:(?:and|so|but)\\s+)?" + ASK + "\\b)", "gi");
+
+  function splitAsk(part) {
+    var out = [], last = 0, m;
+    ASK_SPLIT.lastIndex = 0;
+    while ((m = ASK_SPLIT.exec(part))) {
+      var cut = m.index + m[0].length;
+      if (m.index > 0 && part.slice(last, m.index).trim().split(/\s+/).length >= 2) {
+        out.push(part.slice(last, m.index + (m[1].indexOf(",") !== -1 ? 1 : 0)).trim());
+        last = cut;
+      }
+      if (m[0].length === 0) ASK_SPLIT.lastIndex++;
+    }
+    out.push(part.slice(last).trim());
+    return out.filter(Boolean);
+  }
+
   // Dictation often comes without full stops. A long stretch with none is split
   // before words that usually start a new part of the story. Only spaces change:
   // every word is kept, in order.
@@ -58,24 +86,45 @@
     "ecg", "ct", "cxr", "x-ray", "imaging", "temp", "temperature", "i think", "i'm worried", "worried",
     "i'm concerned", "concerned", "likely", "impression", "could you", "would you", "can you",
     "please", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
-    "ceased", "withheld", "given", "allergic", "allergies", "plan", "i'd be grateful", "would you be able"];
+    "ceased", "withheld", "given", "allergic", "allergies", "plan", "i'd be grateful", "would you be able",
+    "would like", "any advice", "advice", "i was hoping", "wondering", "should we", "do you think", "is it ok",
+    "could i", "can i", "happy for you", "take over", "what would you"];
   var CUE_RE = new RegExp("\\s+(?=(" + CUES.map(function (c) {
     return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   }).join("|") + ")(?![a-z]))", "gi");
   var LONG_RUN = 14;   // words without a full stop before we split at cues
 
+  var DANGLING = /\b(and|so|but|then|or|like|for|your|some|any|would|need|needs|want|wants|on|to|of|the|a|an|with|about|is|was)$/i;
+
   function splitRunOn(part) {
     if (part.split(/\s+/).length < LONG_RUN) return [part];
-    return part.split(CUE_RE).filter(function (x, i) {
+    var pieces = part.split(CUE_RE).filter(function (x, i) {
       return i % 2 === 0;   // split() also returns the captured cue words; drop them (they stay in the text)
     });
+    // A piece ending in "and / so / but" hands that word to the next piece; a piece that
+    // can't stand alone ("would like", "advice for") is joined back onto the next one.
+    var out = [];
+    for (var i = 0; i < pieces.length; i++) {
+      var cur = pieces[i];
+      while (i < pieces.length - 1 && DANGLING.test(cur) && cur.split(/\s+/).length <= 3) {
+        cur = cur + " " + pieces[++i];
+      }
+      var m = i < pieces.length - 1 && cur.match(/^(.*\S)\s+(and|so|but|then)$/i);
+      if (m) { cur = m[1]; pieces[i + 1] = m[2] + " " + pieces[i + 1]; }
+      out.push(cur);
+    }
+    return out;
   }
 
   function sentences(text) {
     var out = [];
     String(text || "")
       .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-      .forEach(function (x) { splitRunOn(x.trim()).forEach(function (y) { if (y.trim()) out.push(y.trim()); }); });
+      .forEach(function (x) {
+        splitRunOn(x.trim()).forEach(function (y) {
+          splitAsk(y.trim()).forEach(function (z) { if (z.trim()) out.push(z.trim()); });
+        });
+      });
     return out;
   }
 
@@ -88,6 +137,7 @@
   }
 
   function classify(sentence, prev) {
+    if (ASK_RE.test(sentence) && !RULES.i[0][0].test(sentence.toLowerCase())) return "r";
     var sc = score(sentence), best = null, top = 0;
     KEYS.forEach(function (k) { if (sc[k] > top) { top = sc[k]; best = k; } });
     if (!best) return prev || "s";
@@ -104,11 +154,12 @@
       prev = k;
     });
     var res = {};
-    // Pieces split out of dictation get a capital and a full stop so the box reads as sentences.
+    // Pieces split out of a sentence or dictation get a capital and a full stop so the box reads as sentences.
     KEYS.forEach(function (k) {
       res[k] = out[k].map(function (x) {
+        x = x.charAt(0).toUpperCase() + x.slice(1);
         if (/[.!?;:]$/.test(x)) return x;
-        return x.charAt(0).toUpperCase() + x.slice(1) + ".";
+        return x.replace(/,$/, "") + ".";
       }).join(" ");
     });
     return res;

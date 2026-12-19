@@ -120,3 +120,40 @@ test("clean leaves typed text alone", () => {
   const t = "72 yo man. BP 120/80, sats 94%. Could you review?";
   assert.strictEqual(ISBAR.clean(t), t);
 });
+
+const corpus = require("./isbar_corpus.js");
+test("labelled sentences sort into the right box (" + corpus.length + " made-up examples)", () => {
+  const wrong = corpus.filter(([t, k]) => {
+    const r = copy(ISBAR.sort(t));
+    return Object.keys(r).find((x) => r[x]) !== k;
+  });
+  assert.deepStrictEqual(wrong, []);
+});
+
+test("any mention of advice goes to Recommendation", () => {
+  for (const t of ["I'm calling for advice about a 72 year old man with AF.",
+    "Advice re timing of surgery please.", "Renal advised holding the ACE inhibitor."]) {
+    assert.strictEqual(copy(ISBAR.sort(t)).r, t, t);
+  }
+});
+
+test("a finding and a request in one sentence are split", () => {
+  const cases = [
+    ["I'm worried about DRESS and would like advice on steroids.", "a", "I'm worried about DRESS.", "And would like advice on steroids."],
+    ["Her Hb is 72, could you review her today?", "a", "Her Hb is 72.", "Could you review her today?"],
+    ["He's on apixaban, can you advise when to restart it?", "b", "He's on apixaban.", "Can you advise when to restart it?"],
+    ["Hi, I'm Alex the PGY2, could you help me with a patient?", "i", "Hi, I'm Alex the PGY2.", "Could you help me with a patient?"],
+  ];
+  for (const [t, k, first, ask] of cases) {
+    const r = copy(ISBAR.sort(t));
+    assert.strictEqual(r[k], first, t);
+    assert.strictEqual(r.r, ask, t);
+  }
+});
+
+test("dictated run-on: request phrases split cleanly, no stray words", () => {
+  const r = copy(ISBAR.sort("64 year old woman bed 4 widespread rash and fever started allopurinol 3 weeks ago background CKD temp 38.6 worried about DRESS would like advice on steroids"));
+  assert.strictEqual(r.r, "Would like advice on steroids.");
+  assert.strictEqual(r.b, "Started allopurinol 3 weeks ago. Background CKD.");
+  assert.match(r.a, /Worried about DRESS\.$/);
+});
