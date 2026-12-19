@@ -50,6 +50,102 @@
     ],
   };
 
+  // Vocabulary across all the specialties in the guide. Each list is a set of regex
+  // pieces matched as whole words; add words here to teach the sorter. Weight in brackets.
+  function vocab(list) {
+    return new RegExp("\\b(?:" + list.join("|") + ")(?![a-z])");
+  }
+  var VOCAB = {
+    s: [
+      // Presenting problems (2)
+      [["new( onset)? \\w+", "chest pain", "palpitations?", "shortness of breath", "sob", "syncop\\w*", "collapsed?", "falls?", "fell",
+        "seizures?", "seizing", "headache", "vomiting", "haematemesis", "pr bleed(ing)?", "epistaxis", "nosebleed",
+        "loss of vision", "vision loss", "urticaria", "anaphyla\\w*", "fallen out", "dislodged", "pulled out",
+        "not draining", "blocked", "pedestrian", "mva|mvc|mba", "versus", "bite", "assault(ed)?", "stab\\w*",
+        "overdose", "od", "self[- ]harm", "found down", "code blue", "met call", "rapid response"], 2],
+      // Timing of the problem (3)
+      [["last (known|seen) well", "lkw", "symptom onset", "onset (at|of|was)"], 3],
+      // What is being asked for (3)
+      [["needs? (a|an|urgent|ipu|approval)", "requires? (a|an|urgent)", "referr(al|ing) for"], 3],
+    ],
+    b: [
+      // Conditions (2)
+      [["hfref", "hfpef", "heart failure", "cardiomyopathy", "icd", "pacemaker", "ppm", "tavi", "avr", "mvr",
+        "mechanical( \\w+)? valve", "valve replacement", "as", "ms", "cirrho\\w*", "varices", "hepatitis [abc]", "hep [bc]",
+        "ibd", "crohn'?s", "ulcerative colitis", "eskd", "esrd", "dialysis", "haemodialysis", "hd", "pd",
+        "transplant(ed)?", "type [12] diabet\\w*", "diabet(es|ic)", "dementia", "parkinson'?s", "epilepsy",
+        "multiple sclerosis", "myeloma", "lymphoma", "leuka?emia", "mds", "cancer", "carcinoma", "malignancy",
+        "metasta\\w*", "mets", "lupus", "sle", "rheumatoid", "gout", "polymyalgia", "pmr", "vasculitis", "hiv",
+        "asthma", "bronchiectasis", "ild", "pulmonary fibrosis", "home oxygen", "schizophreni\\w*", "bipolar",
+        "depression", "anxiety", "ptsd", "aaa", "pvd", "pad", "stroke", "dvt", "pe", "hereditary angioedema",
+        "g\\d+ ?p\\d+", "primip\\w*", "multip\\w*", "weeks gestation", "gestation", "\\d+ ?\\/40", "pregnan\\w*",
+        "glaucoma", "cataracts?", "contact lens(es)?", "osteoporosis", "obes(e|ity)", "bmi",
+        "intellectual disability", "autism", "ndis"], 2],
+      // Medicines and treatments (2)
+      [["on (iv|oral|po|sc|im|subcut)", "tacrolimus", "mycophenolate", "cyclosporin", "azathioprine",
+        "hydroxychloroquine", "prednisolone", "dexamethasone", "steroids?", "immunosuppress\\w*", "biologics?",
+        "adalimumab", "infliximab", "rituximab", "tocilizumab", "chemo(therapy)?", "immunotherapy",
+        "pembrolizumab", "nivolumab", "palbociclib", "lenalidomide", "tamoxifen", "letrozole", "radiotherapy",
+        "levetiracetam", "keppra", "valproate", "phenytoin", "lamotrigine", "carbamazepine", "lithium",
+        "clozapine", "olanzapine", "risperidone", "paliperidone", "quetiapine", "depot", "antipsychotics?",
+        "ssris?", "sertraline", "tamsulosin", "finasteride", "insulin pump", "anticoagula\\w*", "doac", "noac",
+        "apixaban", "rivaroxaban", "dabigatran", "warfarin", "enoxaparin", "clexane", "statins?", "atorvastatin",
+        "beta[- ]blockers?", "metoprolol", "bisoprolol", "furosemide", "frusemide", "spironolactone", "digoxin",
+        "amiodarone", "sotalol", "entresto", "sacubitril", "sglt2i?", "empagliflozin", "dapagliflozin",
+        "ramipril", "perindopril", "opioids?", "oxycodone", "methadone", "buprenorphine", "suboxone",
+        "allopurinol", "colchicine", "denosumab", "bisphosphonates?", "ppi", "pantoprazole", "antiretrovirals?",
+        "antibiotics", "abx", "cefazolin", "ceftriaxone", "flucloxacillin", "vancomycin", "meropenem",
+        "piptaz", "tazocin", "augmentin", "amoxicillin", "doxycycline", "metronidazole", "gentamicin",
+        "fluconazole"], 2],
+      // Operations and procedures (2)
+      [["laparotomy", "laparoscop\\w*", "appendicectomy", "cholecystectomy", "hemicolectomy", "whipple",
+        "tonsillectomy", "arthroplasty", "tkr", "thr", "orif", "hemiarthroplasty", "craniotomy", "evar",
+        "bypass graft", "fem[- ]pop", "amputation", "caesarean", "lscs", "hysterectomy", "mastectomy", "turp",
+        "nephrectomy", "embolisation", "banded", "banding", "tips", "ablation", "cardioversion", "stented"], 2],
+      // Plans already in place, social and earlier treatment (2)
+      [["goals of care", "advance care (directive|plan)", "acd", "not for (intubation|icu|cpr|resus\\w*|met calls?|escalation)",
+        "nfr", "resus(citation)? plan", "arp", "mental health act", "scheduled", "community treatment order", "cto",
+        "lives (alone|with)", "carer", "frame", "walker", "wheelchair", "pack[- ]years", "ivdu", "illicit",
+        "failed", "trial of", "(first|second)[- ]line", "last (week|month|year)", "in \\d{4}"], 2],
+    ],
+    a: [
+      // Examination findings (2)
+      [["jvp", "bibasal", "air entry", "dull(ness)?", "percussion", "shifting dullness", "ascites", "thrill",
+        "bruit", "murmur", "facial droop", "dysphasi\\w*", "aphasi\\w*", "dysarthri\\w*", "hemipar\\w*",
+        "pronator drift", "petechiae", "purpura", "bruising", "rash", "blister\\w*", "nikolsky", "mucosal",
+        "ulcerat\\w*", "erythema\\w*", "swollen", "swelling", "effusion", "pulses?", "dorsalis pedis",
+        "posterior tibial", "radial pulse", "cap(illary)? refill", "sensation", "neurovascular(ly)?", "nv intact",
+        "shortened", "externally rotated", "deformity", "compartment", "laceration", "unable to (flex|extend|move|weight bear)",
+        "stridor", "drooling", "muffled", "trismus", "uvula", "pupils?", "sluggish", "midline shift",
+        "seatbelt sign", "primary survey", "secondary survey", "fast (scan)?", "wound", "ooz\\w*", "dehisc\\w*",
+        "agitat\\w*", "internal stimuli", "suicidal", "ideation", "hallucinat\\w*", "delusion\\w*", "psychotic",
+        "visual acuity", "red eye", "delirium", "delirious", "pulling at lines", "retaining", "retention",
+        "bladder scan", "haematuria", "ecog", "performance status", "terminal secretions", "uncontrolled",
+        "work of breathing", "accessory muscles", "rebound", "murphy'?s", "hernia", "irreducible", "bowel sounds",
+        "ctg", "decelerations", "fundal", "noradrenaline", "norad", "vasopressors?", "inotropes?", "map", "fio2",
+        "high flow", "hfnc", "niv", "bipap", "sedation score", "suitable", "eligible", "meets criteria"], 2],
+      // Tests, scores and results (2)
+      [["glasgow[- ]blatchford", "blatchford", "curb[- ]?65", "wells", "chads\\w*", "nihss", "qsofa", "mmse",
+        "moca", "4at", "abi", "tbsa", "bsa", "tryptase", "ig[gaem]", "complement", "ana", "anca", "dsdna",
+        "anti[- ]ccp", "esr", "ck", "urate", "ferritin", "b12", "folate", "tsh", "cortisol", "ammonia", "amylase",
+        "neutrophils?", "neutropeni\\w*", "lymphocytes", "blasts", "blood film", "schistocytes", "haptoglobin",
+        "ldh", "retic\\w*", "fibrinogen", "cd4", "viral load", "pcr", "swab", "mcs", "msu", "dipstick", "grew",
+        "sensitivities", "resistant", "organism", "staph\\w*", "strep\\w*", "e\\.? ?coli", "mrsa", "vre",
+        "gram (positive|negative)", "aspirate", "crystals", "birefringent", "lp", "csf", "eeg", "perfusion",
+        "penumbra", "mra", "mrcp", "ercp", "gastroscopy", "colonoscopy", "doppler", "duplex", "angiogram",
+        "v\\/q", "biopsy", "histo\\w*", "subdural", "extradural", "sah", "haemorrhage", "fracture",
+        "displaced", "free (gas|fluid)", "hydronephrosis", "collection", "abscess", "iup", "ectopic",
+        "beta[- ]?hcg", "hcg", "cord compression", "score (of|is)? ?\\d"], 2],
+    ],
+  };
+  KEYS.forEach(function (k) {
+    (VOCAB[k] || []).forEach(function (group) { RULES[k].push([vocab(group[0]), group[1]]); });
+  });
+  // A test name followed by a number ("Hb 72", "neutrophils 0.3", "MAP of 55") is a result.
+  RULES.a.push([/\b(hb|wcc|plt|platelets|neutrophils|crp|k|na|potassium|sodium|creat\w*|egfr|urea|lactate|trop\w*|inr|aptt|bgl|bsl|glucose|ketones|ph|pco2|po2|hco3|bicarb|tryptase|ig[gaem]|lipase|bili\w*|alt|ast|alp|ggt|albumin|ck|cd4|ferritin|tsh|hcg|bnp|d-?dimer|calcium|magnesium|phosphate|esr|urate|abi|fio2|map|hr|bp|rr|sats?|spo2|temp|gcs|ews|nihss|ecog)\b(?: (?:count|level|of|is|was|at|now|has|on|risen|dropped|fallen|down|up|from|low|high))*\s*(?:to )?\d/, 2]);
+  // Doses and sizes are findings ("900 ml on bladder scan", "6 mm stone").
+  RULES.a.push([/\b\d+(\.\d+)? ?(mg|mcg|ml|mm|cm|mmhg|litres?|l)(?![a-z])|\b\d+(\.\d+)? ?%/, 1]);
+
   // Asking for something (advice, review, an opinion, to take over...) always goes to
   // Recommendation, even if the sentence also has findings or history in it.
   var ASK = "(?:could you|can you|would you|will you|could i|can i|could we|can we|should we|should i|do you think|what would you|"

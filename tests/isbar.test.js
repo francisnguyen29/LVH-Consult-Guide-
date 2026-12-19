@@ -157,3 +157,17 @@ test("dictated run-on: request phrases split cleanly, no stray words", () => {
   assert.strictEqual(r.b, "Started allopurinol 3 weeks ago. Background CKD.");
   assert.match(r.a, /Worried about DRESS\.$/);
 });
+
+test("vocabulary: made-up sentences for every specialty sort into the right box", () => {
+  const bySpecialty = require("./isbar_specialties.js");
+  const wrong = [];
+  for (const [name, list] of Object.entries(bySpecialty)) {
+    for (const [text, box] of list) {
+      const r = ISBAR.sort(ISBAR.clean(text));
+      const got = Object.keys(r).find((k) => r[k]);
+      if (got !== box) wrong.push(`${name}: expected ${box}, got ${got}: ${text}`);
+    }
+  }
+  assert.deepStrictEqual(wrong, []);
+  assert.ok(Object.keys(bySpecialty).length >= 33);
+});
