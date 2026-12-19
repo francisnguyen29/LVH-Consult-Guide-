@@ -74,3 +74,20 @@ test("scrub leaves ordinary words after 'miss', 'ms' etc alone", () => {
     assert.strictEqual(ISBAR.scrub(t).text.includes("[removed]"), t === "nephrology Ms review" ? false : false, t);
   }
 });
+
+test("api: a busy model (503) is retried on the fallback model", async () => {
+  const realFetch = global.fetch;
+  const urls = [];
+  global.fetch = async (url) => {
+    urls.push(url);
+    if (urls.length === 1) return { ok: false, status: 503, json: async () => ({ error: { status: "UNAVAILABLE", message: "busy" } }) };
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"i":"","s":"ok","b":"","a":"","r":""}' }] } }] }) };
+  };
+  try {
+    const r = await call("POST", { story: "72 year old with chest pain", specialty: "Cardiology" }, "k");
+    assert.strictEqual(r.code, 200);
+    assert.strictEqual(r.body.s, "ok");
+    assert.strictEqual(urls.length, 2);
+    assert.notStrictEqual(urls[0], urls[1]);
+  } finally { global.fetch = realFetch; }
+});

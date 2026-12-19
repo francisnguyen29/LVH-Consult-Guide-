@@ -10,6 +10,8 @@
 "use strict";
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+// Tried next when the first is busy (503) or slow. Also free.
+const FALLBACK = process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite";
 const MAX_CHARS = 4000;
 const PER_MINUTE = 6;            // per address, best effort (each function instance counts on its own)
 const hits = new Map();
@@ -47,7 +49,17 @@ function scrub(t) {
 function boxText(v) { return typeof v === "string" ? v.trim().slice(0, 1500) : ""; }
 
 async function askGemini(story, specialty, key) {
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent";
+  try {
+    return await askModel(MODEL, story, specialty, key);
+  } catch (e) {
+    const busy = e.status === 503 || e.status === 500 || e.name === "TimeoutError" || e.name === "SyntaxError";
+    if (!busy || !FALLBACK || FALLBACK === MODEL) throw e;
+    return askModel(FALLBACK, story, specialty, key);
+  }
+}
+
+async function askModel(model, story, specialty, key) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -56,7 +68,7 @@ async function askGemini(story, specialty, key) {
       contents: [{ role: "user", parts: [{ text: "Specialty being called: " + specialty + "\n\nDictated story:\n" + story }] }],
       generationConfig: { responseMimeType: "application/json", temperature: 0.1 }
     }),
-    signal: AbortSignal.timeout(25000)
+    signal: AbortSignal.timeout(12000)
   });
   if (!res.ok) {
     let reason = "";
