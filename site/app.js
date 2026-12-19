@@ -531,7 +531,7 @@
   }
   /* ---------- call builder notes (this phone only, deleted after 12 hours) ---------- */
   var CALLS_KEY = "lvh-calls", CALL_TTL_MS = 12 * 36e5;
-  var CALL_FIELDS = ["q", "story", "i", "s", "b", "a", "r"];
+  var CALL_FIELDS = ["q", "story", "i", "s", "b", "a", "r", "u"];
   function readCalls() {
     var all;
     try { all = JSON.parse(localStorage.getItem(CALLS_KEY) || "{}"); } catch (e) { all = {}; }
@@ -799,7 +799,15 @@
         pinBtn.setAttribute("aria-pressed", on ? "true" : "false");
         pinBtn.lastChild.textContent = on ? "Pinned to home" : "Pin to home";
       } }, icon("star", 16), h("span", null, isPinned(s.id) ? "Pinned to home" : "Pin to home"));
-    var parts = [h("div", { class: "pin-row" }, shareBtn, pinBtn), changeNote(s.id), contactsCard];
+    var callCard = null;
+    var callBtn = h("button", { type: "button", class: "pin", onclick: function () {
+      if (!callCard) return;
+      callCard.open = true;
+      callCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      var q = document.getElementById("call-q");
+      if (q) setTimeout(function () { q.focus({ preventScroll: true }); }, 350);
+    } }, icon("phone", 15), h("span", null, "Prepare call"));
+    var parts = [h("div", { class: "pin-row" }, callBtn, shareBtn, pinBtn), changeNote(s.id), contactsCard];
     if (s.notes && s.notes.length) parts.push(h("div", { class: "pad" }, notes(s.notes)));
 
     if (isStandard(s)) {
@@ -826,6 +834,7 @@
         e.preventDefault(); e.stopPropagation();
         boxes.forEach(function (b) { b.checked = false; });
         ticks = 0; updateCount();
+        if (callCard) callCard._refresh();
       } }, "Reset");
       var n = 0;
       parts.push(h("details", { class: "card checklist", "aria-labelledby": "chk-h" },
@@ -838,7 +847,9 @@
               var box = h("input", { type: "checkbox", id: idc, onchange: function (e) {
                 ticks += e.target.checked ? 1 : -1;
                 updateCount();
+                if (callCard) callCard._refresh();
               } });
+              box._item = t;
               boxes.push(box);
               return h("label", { for: idc }, box, h("span", null, richText(t)));
             })),
@@ -859,7 +870,10 @@
       });
     }
 
-    parts.push(callBuilder(s));
+    callCard = callBuilder(s, function () {
+      return (typeof boxes === "undefined" ? [] : boxes).filter(function (b) { return b.checked; }).map(function (b) { return b._item; });
+    });
+    parts.push(callCard);
 
     render([
       header({ back: "/#/g/" + tabFor(s.group), label: GROUP_LABEL[s.group] || "", title: s.name, big: true }),
@@ -872,8 +886,10 @@
   /* "Prepare your call": type or dictate the story, sort it into ISBAR on the phone
    * (site/isbar.js, keyword rules, no AI or network), edit, then read or copy the script. */
   var callResize = null;
-  function callBuilder(s) {
+  var URGENCY = ["Now", "Within the hour", "Today", "Non-urgent"];
+  function callBuilder(s, ticked) {
     var saved = readCalls()[s.id] || {};
+    ticked = ticked || function () { return []; };
     var BOXES = [
       ["i", "Identify", "You (name, role, team) and where the patient is (ward, bed)."],
       ["s", "Situation", "Why you are calling, in one sentence."],
@@ -909,7 +925,7 @@
     // "Your question in one sentence" first, with the guide's own wording (verbatim) as the model.
     var defineItems = byKind(s, "define").reduce(function (all, sec) { return all.concat(sec.items); }, []);
     function questionBox() {
-      var box = area("q", "Your question in one sentence", defineItems.length
+      var box = area("q", "Your question", defineItems.length
         ? ["The guide suggests: ", defineItems.map(function (t, i) { return [i ? " / " : "", richText(t)]; })]
         : "What you need from them, said up front.", 3,
         "e.g. Review of a 72 yo man with suspected NSTEMI for advice on management.");
@@ -924,6 +940,23 @@
       return box;
     }
 
+    // How soon: a small choice that leads the Recommendation line of the script.
+    fields.u = { value: URGENCY.indexOf(saved.u) !== -1 ? saved.u : "" };
+    var chips = URGENCY.map(function (u) {
+      return h("button", { type: "button", class: "call-chip", "aria-pressed": "false", onclick: function () {
+        setUrgency(fields.u.value === u ? "" : u);
+        changed();
+      } }, u);
+    });
+    function setUrgency(u) {
+      fields.u.value = u;
+      chips.forEach(function (c) { c.setAttribute("aria-pressed", c.textContent === u ? "true" : "false"); });
+    }
+    setUrgency(fields.u.value);
+    var urgencyRow = h("div", { class: "call-field" },
+      h("p", { class: "call-label", id: "call-u-h" }, "How soon?"),
+      h("div", { class: "call-chips", role: "group", "aria-labelledby": "call-u-h" }, chips));
+
     var script = h("div", { class: "call-script", "aria-live": "polite" });
     var gaps = h("div", { class: "call-gaps" });
     var copyLabel = h("span", null, "Copy script");
@@ -937,31 +970,39 @@
     }
     // The question leads the script; then ISBAR.
     var PARTS = [["q", "My question"]].concat(BOXES);
-    function scriptText() {
+    function scriptLines() {
       return PARTS.map(function (b) {
-        var t = fields[b[0]].value.trim();
-        return t ? b[1] + ": " + t : null;
-      }).filter(Boolean).join("\n\n");
+        var t = fields[b[0]].value.trim(), label = b[1];
+        if (b[0] === "r" && fields.u.value) {
+          if (t) label += " (" + fields.u.value.toLowerCase() + ")";
+          else t = fields.u.value;
+        }
+        return t ? [label, t] : null;
+      }).filter(Boolean);
+    }
+    function scriptText() {
+      return scriptLines().map(function (l) { return l[0] + ": " + l[1]; }).join("\n\n");
     }
     function refresh() {
       var text = scriptText();
       script.textContent = "";
       if (text) {
-        PARTS.forEach(function (b) {
-          var t = fields[b[0]].value.trim();
-          if (t) add(script, h("p", null, h("strong", null, b[1] + ": "), t));
-        });
+        scriptLines().forEach(function (l) { add(script, h("p", null, h("strong", null, l[0] + ": "), l[1])); });
       } else {
         add(script, h("p", { class: "small" }, "Your script appears here as you fill the boxes."));
       }
       copyBtn.hidden = !text;
+      readBtn.hidden = !text;
       var all = CALL_FIELDS.map(function (k) { return fields[k].value; }).join(" \n ");
-      var miss = all.trim() ? ISBAR.missing(hintItems, all) : [];
+      // Items ticked in "Have ready before you call" count as covered.
+      var done = ticked();
+      var miss = all.trim() ? ISBAR.missing(hintItems, all).filter(function (t) { return done.indexOf(t) === -1; }) : [];
+      var wasOpen = gaps.querySelector("details[open]") !== null;
       gaps.textContent = "";
       if (miss.length) {
-        add(gaps, h("details", { class: "call-missing" },
-          h("summary", null, s.name + " also asks for (" + miss.length + " not mentioned yet)"),
-          h("p", { class: "small" }, "Checked by keyword, so it can miss other wording."),
+        add(gaps, h("details", { class: "call-missing", open: wasOpen || null },
+          h("summary", null, s.name + " also asks for (" + miss.length + " not mentioned or ticked yet)"),
+          h("p", { class: "small" }, "Checked by keyword, so it can miss other wording. Ticking an item in “Have ready before you call” also clears it here."),
           bullets(miss)));
       }
       var any = CALL_FIELDS.some(function (k) { return fields[k].value.trim(); });
@@ -993,9 +1034,40 @@
         setTimeout(function () { copyLabel.textContent = "Copy script"; }, 2000);
       }).catch(function () {});
     } }, copyLabel);
+    var readBtn = h("button", { type: "button", class: "call-btn", onclick: function () { openReader(); } }, "Read aloud view");
+    // Full-screen script in large text to hold during the call; keeps the screen awake where the phone allows.
+    function openReader() {
+      var lines = scriptLines();
+      if (!lines.length) return;
+      var lock = null;
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {});
+      }
+      var closeBtn = h("button", { type: "button", class: "call-btn primary", onclick: close }, "Close");
+      var bigger = h("button", { type: "button", class: "call-btn", "aria-label": "Larger text", onclick: function () {
+        panel.classList.toggle("reader-xl");
+        bigger.textContent = panel.classList.contains("reader-xl") ? "A−" : "A+";
+      } }, "A+");
+      var panel = h("div", { class: "reader", role: "dialog", "aria-modal": "true", "aria-labelledby": "reader-h",
+        onkeydown: function (e) { if (e.key === "Escape") close(); } },
+        h("div", { class: "reader-bar" }, h("h2", { id: "reader-h" }, s.name + " call"), h("span", { class: "reader-btns" }, bigger, closeBtn)),
+        h("div", { class: "reader-body" }, lines.map(function (l) {
+          return h("p", null, h("strong", null, l[0]), h("br"), l[1]);
+        })));
+      function close() {
+        if (lock) lock.release().catch(function () {});
+        panel.remove();
+        window.removeEventListener("hashchange", close);
+        readBtn.focus();
+      }
+      window.addEventListener("hashchange", close, { once: true });
+      document.getElementById("app").appendChild(panel);
+      closeBtn.focus();
+    }
     var clearBtn = h("button", { type: "button", class: "call-btn danger", onclick: function () {
       if (!window.confirm("Delete this story and script from this phone?")) return;
       CALL_FIELDS.forEach(function (k) { fields[k].value = ""; });
+      setUrgency("");
       clearTimeout(timer);
       saveCall(s.id, values());
       refresh();
@@ -1004,21 +1076,23 @@
     var card = h("details", { class: "card call", open: CALL_FIELDS.some(function (k) { return (saved[k] || "").trim(); }) || null },
       h("summary", null, h("h2", { id: "call-h" }, "Prepare your call (ISBAR)"), icon("chevron", 18)),
       h("div", null,
-        h("p", { class: "note mt4" }, "Start with your question in one sentence. Then type or dictate (tap the mic on your keyboard) the story in any order, sort it into ISBAR and tidy it up. "
+        h("p", { class: "note mt4" }, "Start with your question. Then type or dictate (tap the mic on your keyboard) the story in any order, sort it into ISBAR and tidy it up. "
           + "It stays on this phone: nothing is sent anywhere, and it is deleted 12 hours after your last edit. Leave out names, MRN and date of birth."),
         questionBox(),
         area("story", "The story", null, 6, "e.g. 72 yo man, bed 12, new chest pain since 3am. Background IHD… On exam HR 112… Could you review?"),
         h("div", { class: "call-actions" }, sortBtn),
         BOXES.map(function (b) { return area(b[0], b[0].toUpperCase() + " · " + b[1], b[2], 2); }),
+        urgencyRow,
         gaps,
         h("p", { class: "subhead" }, "Your script"),
         script,
-        h("div", { class: "call-actions" }, copyBtn, clearBtn),
+        h("div", { class: "call-actions" }, readBtn, copyBtn, clearBtn),
         savedNote));
     card.addEventListener("toggle", function () { if (card.open) fitAll(); });
     if (callResize) window.removeEventListener("resize", callResize);
     callResize = fitAll;
     window.addEventListener("resize", callResize);
+    card._refresh = refresh;
     refresh();
     requestAnimationFrame(fitAll);
     return card;

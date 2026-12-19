@@ -29,7 +29,8 @@
       [/\b(presented|admitted|admission|day \d+|days? ago|weeks? ago|months? ago|since|previous(ly)?|prior|recent(ly)?|post[- ]?op|surgery|operation|diagnosed|lives|independent|nursing home|rach|baseline|smoker|ex-?smoker|etoh|alcohol)\b/, 1],
       [/\b(meds|medications?|takes|taking|regular|on (apixaban|rivaroxaban|dabigatran|warfarin|enoxaparin|heparin|aspirin|clopidogrel|ticagrelor|insulin|metformin|prednisone|methotrexate))\b/, 2],
       [/\b(allerg\w*|nkda)\b/, 2],
-      [/\b(given|gave|received|started on|commenced|treated with)\b/, 1],
+      [/\b(given|gave|received|started|commenced|treated with)\b/, 1],
+      [/\b(stopped|ceased|withheld|held|discontinued|suspended|charted)\b/, 2],
     ],
     a: [
       [/\b(o\/e|on exam(ination)?|examination|exam|obs|observations|vitals)\b/, 2],
@@ -48,11 +49,33 @@
     ],
   };
 
+  // Dictation often comes without full stops. A long stretch with none is split
+  // before words that usually start a new part of the story. Only spaces change:
+  // every word is kept, in order.
+  var CUES = ["background", "pmhx", "past history", "history of", "known", "she is on", "he is on",
+    "they are on", "on exam", "on examination", "o/e", "obs", "observations", "vitals", "bloods",
+    "ecg", "ct", "cxr", "x-ray", "imaging", "temp", "temperature", "i think", "i'm worried", "worried",
+    "i'm concerned", "concerned", "likely", "impression", "could you", "would you", "can you",
+    "please", "i'd like", "i would like", "we would like", "requesting", "started", "stopped",
+    "ceased", "withheld", "given", "allergic", "allergies"];
+  var CUE_RE = new RegExp("\\s+(?=(" + CUES.map(function (c) {
+    return c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  }).join("|") + ")(?![a-z]))", "gi");
+  var LONG_RUN = 14;   // words without a full stop before we split at cues
+
+  function splitRunOn(part) {
+    if (part.split(/\s+/).length < LONG_RUN) return [part];
+    return part.split(CUE_RE).filter(function (x, i) {
+      return i % 2 === 0;   // split() also returns the captured cue words; drop them (they stay in the text)
+    });
+  }
+
   function sentences(text) {
-    return String(text || "")
+    var out = [];
+    String(text || "")
       .split(/\n+|(?<=[.!?])\s+(?=[A-Z0-9"'(])/)
-      .map(function (x) { return x.trim(); })
-      .filter(Boolean);
+      .forEach(function (x) { splitRunOn(x.trim()).forEach(function (y) { if (y.trim()) out.push(y.trim()); }); });
+    return out;
   }
 
   function score(sentence) {
@@ -80,7 +103,13 @@
       prev = k;
     });
     var res = {};
-    KEYS.forEach(function (k) { res[k] = out[k].join(" "); });
+    // Pieces split out of dictation get a capital and a full stop so the box reads as sentences.
+    KEYS.forEach(function (k) {
+      res[k] = out[k].map(function (x) {
+        if (/[.!?;:]$/.test(x)) return x;
+        return x.charAt(0).toUpperCase() + x.slice(1) + ".";
+      }).join(" ");
+    });
     return res;
   }
 

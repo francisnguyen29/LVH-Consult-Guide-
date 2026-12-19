@@ -37,11 +37,36 @@ test("keeps every sentence, word for word", () => {
   const r = copy(ISBAR.sort(story));
   const all = ["i", "s", "b", "a", "r"].map((k) => r[k]).filter(Boolean).join(" ");
   for (const sen of ISBAR.sentences(story)) assert.ok(all.includes(sen), sen);
+  assert.strictEqual(all.replace(/\s+/g, " "), story);  // punctuated story: nothing added
 });
 
 test("a sentence with no keywords follows the one before", () => {
   const r = copy(ISBAR.sort("On exam HR 120. He looks unwell to me and grey."));
   assert.match(r.a, /looks unwell/);
+});
+
+test("dictation without full stops is split and sorted", () => {
+  const r = copy(ISBAR.sort("64 year old woman bed 4 widespread rash and fever started allopurinol 3 weeks ago background CKD and hypertension temp 38.6 eosinophils 2.1 ALT 240 worried about DRESS could you advise on steroids"));
+  assert.match(r.s, /widespread rash/);
+  assert.match(r.b, /allopurinol/);
+  assert.match(r.b, /CKD/);
+  assert.match(r.a, /eosinophils/);
+  assert.match(r.a, /DRESS/);
+  assert.match(r.r, /^Could you advise on steroids\.$/);
+});
+
+test("splitting keeps every word in order", () => {
+  const story = "bed 4 rash and fever started allopurinol 3 weeks ago background CKD temp 38.6 worried about DRESS could you advise";
+  assert.strictEqual(copy(ISBAR.sentences(story)).join(" "), story);
+});
+
+test("short phrases are not split", () => {
+  assert.deepStrictEqual(copy(ISBAR.sentences("Bloods pending could you review")), ["Bloods pending could you review"]);
+});
+
+test("what has been stopped or given goes to Background", () => {
+  const r = copy(ISBAR.sort("On exam temp 38. Allopurinol has been stopped."));
+  assert.match(r.b, /stopped/);
 });
 
 test("empty story gives empty boxes", () => {
